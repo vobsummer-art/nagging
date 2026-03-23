@@ -1,0 +1,1707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0a0f1e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nagging">
+<title>Nagging</title>
+<style>
+:root{
+  --bg:#0a0f1e;--surface:#141b2d;--s2:#1c2640;--s3:#232f4b;
+  --border:rgba(148,163,184,0.12);--border2:rgba(148,163,184,0.25);
+  --text:#f0f4ff;--muted:#7b90b8;--dimmed:#3d5070;
+  --accent:#38bdf8;--accent2:#0ea5e9;--purple:#818cf8;
+  --urgent:#f43f5e;--high:#fb923c;--medium:#facc15;--low:#4ade80;
+  --r:14px;--r-sm:10px;
+  --font:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',sans-serif;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bot:env(safe-area-inset-bottom,0px);
+  --nav-h:60px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html,body{font-family:var(--font);background:var(--bg);color:var(--text);height:100%;overflow:hidden}
+
+/* ── LAYOUT SHELL ── */
+.shell{display:flex;flex-direction:column;height:100dvh;height:100vh}
+.hdr{background:var(--surface);border-bottom:1px solid var(--border);padding:calc(var(--safe-top) + 10px) 16px 10px;flex-shrink:0;-webkit-backdrop-filter:blur(20px)}
+.hdr-row{display:flex;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:8px}
+.logo-mark{width:30px;height:30px;background:linear-gradient(135deg,var(--accent2),var(--purple));border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.logo-text{font-size:18px;font-weight:800;letter-spacing:-0.5px;background:linear-gradient(135deg,var(--accent),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hbtn{background:var(--s2);border:1px solid var(--border2);color:var(--text);width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px}
+.hbtn:active{opacity:.6;transform:scale(.92)}
+
+/* ── SCROLL AREA ── */
+.pages{flex:1;overflow:hidden;position:relative}
+.page{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px calc(var(--nav-h) + var(--safe-bot) + 14px);display:none}
+.page.active{display:block}
+
+/* ── BOTTOM NAV ── */
+.nav{position:fixed;bottom:0;left:0;right:0;height:calc(var(--nav-h) + var(--safe-bot));background:var(--surface);border-top:1px solid var(--border);display:flex;align-items:flex-start;padding-top:8px;padding-bottom:var(--safe-bot);z-index:200;-webkit-backdrop-filter:blur(20px)}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:4px 0;border:none;background:none;color:var(--muted);transition:color .2s}
+.nav-btn.active{color:var(--accent)}
+.nav-icon{font-size:22px;line-height:1}
+.nav-label{font-size:10px;font-weight:600;letter-spacing:0.2px}
+.nav-btn:active{opacity:.6}
+.nav-add{position:relative;margin-top:-18px}
+.nav-add-ring{width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,var(--accent2),var(--purple));color:#fff;font-size:26px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(14,165,233,.5);transition:all .2s;-webkit-user-select:none}
+.nav-add.open .nav-add-ring{background:linear-gradient(135deg,#475569,#334155);transform:rotate(45deg)}
+.nav-add-ring:active{transform:scale(.88)}
+
+/* ── FAB ── */
+
+.fab-menu{position:fixed;bottom:calc(var(--nav-h) + var(--safe-bot) + 72px);left:50%;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:10px;z-index:190;width:200px}
+.fab-menu.open{display:flex}
+.fab-item{display:flex;align-items:center;justify-content:center;gap:10px}
+.fab-lbl{background:var(--s3);border:1px solid var(--border2);color:var(--text);font-size:12px;font-weight:700;padding:6px 12px;border-radius:20px;white-space:nowrap}
+.fab-sub{width:44px;height:44px;border-radius:50%;border:none;color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.fab-sub:active{transform:scale(.88)}
+.fab-sub.voice{background:linear-gradient(135deg,var(--urgent),#c026d3)}
+.fab-sub.manual{background:linear-gradient(135deg,var(--accent2),#0891b2)}
+
+/* ── STATS ── */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);padding:12px 6px;text-align:center}
+.stat-n{font-size:24px;font-weight:800;line-height:1}
+.stat-l{font-size:9px;color:var(--muted);margin-top:3px;text-transform:uppercase;letter-spacing:.6px}
+
+/* ── FILTER BAR ── */
+.fbar{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;padding-bottom:2px;-ms-overflow-style:none;scrollbar-width:none}
+.fbar::-webkit-scrollbar{display:none}
+.fchip{padding:6px 13px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--muted);white-space:nowrap;-webkit-user-select:none}
+.fchip.active{border-color:var(--accent);color:var(--accent);background:rgba(56,189,248,.1)}
+.fchip:active{opacity:.7}
+
+/* ── PAGE HEADER (return btn) ── */
+.page-hdr{display:flex;align-items:center;gap:10px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.ret-btn{display:flex;align-items:center;gap:5px;background:var(--s2);border:1px solid var(--border2);color:var(--accent);padding:8px 14px;border-radius:22px;font-size:13px;font-weight:700;cursor:pointer;-webkit-user-select:none}
+.ret-btn:active{opacity:.6;transform:scale(.95)}
+.page-title{font-size:16px;font-weight:800;flex:1}
+
+/* ── TASK CARDS ── */
+.tasks{display:flex;flex-direction:column;gap:10px}
+.tc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:13px;position:relative;overflow:hidden;transition:opacity .15s,transform .15s}
+.tc::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px}
+.tc.urgent::before{background:var(--urgent)}.tc.high::before{background:var(--high)}
+.tc.medium::before{background:var(--medium)}.tc.low::before{background:var(--low)}
+.tc.done{opacity:.45}.tc.done .ttitle{text-decoration:line-through;color:var(--muted)}
+.tc.dragging{opacity:.2;border-style:dashed}
+.tc.drag-over{border-color:var(--accent)!important;transform:translateY(-3px)}
+.tc:active{transform:scale(.985)}
+.drag-ghost{position:fixed;pointer-events:none;z-index:999;border-radius:var(--r);box-shadow:0 16px 48px rgba(0,0,0,.7),0 0 0 2px rgba(56,189,248,.7);opacity:.95;background:var(--s3);border:2px solid var(--accent);transform:rotate(1.5deg) scale(1.03);padding:13px;max-width:90vw;min-width:260px;will-change:transform}
+.drag-ghost .tactions,.drag-ghost .cstrip,.drag-ghost .drag-handle{display:none}
+.tc-top{display:flex;align-items:flex-start;gap:10px}
+.drag-handle{color:var(--border2);font-size:20px;cursor:grab;padding:2px 6px 2px 0;flex-shrink:0;user-select:none;touch-action:none;line-height:1;margin-top:2px;-webkit-user-select:none}
+.tc:active .drag-handle,.drag-handle:active{color:var(--accent)}
+.tchk{width:24px;height:24px;border-radius:50%;border:2px solid var(--border2);flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s}
+.tchk.on{background:var(--low);border-color:var(--low)}
+.tchk.on::after{content:'✓';font-size:12px;color:#0a0f1e;font-weight:800}
+.tc-body{flex:1;min-width:0}
+.ttitle{font-size:14px;font-weight:700;margin-bottom:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tmeta{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.badge{font-size:10px;font-weight:800;padding:3px 8px;border-radius:10px;text-transform:uppercase;letter-spacing:.3px}
+.badge.urgent{background:rgba(244,63,94,.18);color:var(--urgent)}.badge.high{background:rgba(251,146,60,.18);color:var(--high)}
+.badge.medium{background:rgba(250,204,21,.18);color:var(--medium)}.badge.low{background:rgba(74,222,128,.18);color:var(--low)}
+.tdate{font-size:11px;color:var(--muted)}.tdate.overdue{color:var(--urgent)}.tdate.soon{color:var(--high)}
+.ai-tag{font-size:10px;color:var(--purple);font-weight:700}
+.tc-desc{font-size:12px;color:var(--muted);margin:6px 0 0 34px;line-height:1.5}
+
+/* ── TASK ACTIONS ── */
+.tactions{display:flex;gap:6px;margin-top:10px;border-top:1px solid var(--border);padding-top:10px}
+.tact{flex:1;padding:8px 4px;border-radius:8px;font-size:11px;font-weight:700;border:1px solid var(--border);background:none;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:3px;min-height:36px}
+.tact:active{opacity:.6;transform:scale(.95)}
+.tact.rv{color:var(--low);border-color:rgba(74,222,128,.35)}
+.tact.sp:active{color:var(--low)}.tact.ed:active{color:var(--medium)}.tact.dl:active{color:var(--urgent)}
+
+/* ── CONTACT STRIP ── */
+.cstrip{display:flex;align-items:center;gap:8px;margin:8px 0 0 34px;padding:8px 11px;background:var(--s2);border:1px solid var(--border);border-radius:10px;flex-wrap:wrap}
+.cstrip-av{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--accent2),var(--purple));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0}
+.cstrip-name{font-size:12px;font-weight:600;color:var(--text);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cstrip-btns{display:flex;gap:5px}
+.cstrip-btn{padding:5px 10px;border-radius:7px;border:1px solid var(--border2);background:none;font-size:11px;font-weight:700;cursor:pointer;text-decoration:none;min-height:32px;display:flex;align-items:center}
+.cstrip-btn.call{color:#4ade80;border-color:rgba(74,222,128,.4)}
+.cstrip-btn.sms{color:var(--accent);border-color:rgba(56,189,248,.4)}
+.cstrip-btn.mail{color:var(--purple);border-color:rgba(129,140,248,.4)}
+.cstrip-btn:active{opacity:.6;transform:scale(.95)}
+
+/* ── CONTACTS TAB ── */
+.ct-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:13px 14px;display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.ct-av{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--accent2),var(--purple));display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:#fff;flex-shrink:0}
+.ct-info{flex:1;min-width:0}
+.ct-name{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ct-det{font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ct-acts{display:flex;gap:6px;flex-shrink:0}
+.ct-act{width:36px;height:36px;border-radius:50%;border:1px solid var(--border2);background:none;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.ct-act:active{opacity:.6;transform:scale(.9)}
+.ct-act.call{color:#4ade80;border-color:rgba(74,222,128,.4)}
+.ct-act.sms{color:var(--accent);border-color:rgba(56,189,248,.4)}
+.ct-act.mail{color:var(--purple);border-color:rgba(129,140,248,.4)}
+.ct-act.del{color:var(--urgent);border-color:rgba(244,63,94,.3)}
+.add-ct-btn{width:100%;padding:14px;background:none;border:2px dashed var(--border2);border-radius:var(--r);color:var(--accent);font-size:14px;font-weight:700;cursor:pointer;margin-top:4px}
+.add-ct-btn:active{opacity:.6}
+.ct-search{width:100%;padding:11px 14px;background:var(--s2);border:1px solid var(--border2);border-radius:var(--r-sm);color:var(--text);font-size:14px;font-family:var(--font);outline:none;margin-bottom:10px}
+.ct-search:focus{border-color:var(--accent)}
+
+/* ── SETTINGS ── */
+.ss{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:10px}
+.st{font-size:11px;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px}
+.sr{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--border);min-height:44px}
+.sr:last-child{border-bottom:none}
+.sl{font-size:14px;font-weight:500}.ssub{font-size:11px;color:var(--muted);margin-top:2px}
+.tog{width:46px;height:26px;background:var(--border2);border-radius:13px;position:relative;cursor:pointer;transition:background .3s;flex-shrink:0}
+.tog.on{background:var(--accent2)}.tog::after{content:'';position:absolute;width:20px;height:20px;background:#fff;border-radius:50%;top:3px;left:3px;transition:transform .3s}
+.tog.on::after{transform:translateX(20px)}
+.sinp{background:var(--bg);border:1px solid var(--border2);border-radius:8px;color:var(--text);padding:7px 10px;font-size:13px;font-family:var(--font);outline:none}
+.save-btn{width:100%;padding:15px;background:var(--accent2);color:#fff;border:none;border-radius:var(--r);font-size:15px;font-weight:800;cursor:pointer;margin-top:4px}
+.save-btn:active{opacity:.8}
+
+/* ── VOICE OVERLAY ── */
+.vo{position:fixed;inset:0;background:rgba(8,12,24,.97);z-index:500;display:flex;flex-direction:column;align-items:center;opacity:0;pointer-events:none;transition:opacity .3s;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.vo.open{opacity:1;pointer-events:all}
+.vo-inner{width:100%;max-width:430px;padding:calc(var(--safe-top) + 20px) 18px calc(var(--safe-bot) + 32px);min-height:100dvh;display:flex;flex-direction:column}
+.vo-topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+.vo-title{font-size:16px;font-weight:800;color:var(--accent)}
+.vo-close{background:var(--s2);border:1px solid var(--border);color:var(--muted);width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px}
+.vo-close:active{opacity:.6}
+.lang-toggle{display:flex;background:var(--s2);border:1px solid var(--border2);border-radius:20px;padding:3px;gap:2px;cursor:pointer;-webkit-user-select:none}
+.lang-opt{padding:5px 13px;border-radius:16px;font-size:12px;font-weight:700;color:var(--muted);transition:all .2s}
+.lang-opt.active{background:var(--accent2);color:#fff}
+.mic-area{display:flex;flex-direction:column;align-items:center;gap:16px;margin:0 auto 24px}
+.mic-ring{width:114px;height:114px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .3s}
+.mic-ring.idle{background:var(--s2);border:2px solid var(--border2)}
+.mic-ring.listening{background:rgba(244,63,94,.12);border:2px solid var(--urgent);animation:rpulse 1.4s infinite}
+.mic-ring.analysing{background:rgba(129,140,248,.1);border:2px solid var(--purple)}
+.mic-ring.done{background:rgba(74,222,128,.1);border:2px solid var(--low)}
+@keyframes rpulse{0%,100%{box-shadow:0 0 0 0 rgba(244,63,94,.4)}60%{box-shadow:0 0 0 22px rgba(244,63,94,0)}}
+.mic-icon{font-size:42px;line-height:1;-webkit-user-select:none}
+.mic-hint{font-size:14px;color:var(--muted);font-weight:500;text-align:center}
+.mic-hint.listening{color:var(--urgent);font-weight:700}
+.mic-hint.analysing{color:var(--purple);font-weight:700}
+.mic-hint.done{color:var(--low);font-weight:700}
+.wave-wrap{width:100%;height:50px;margin-bottom:16px}
+#waveCanvas{width:100%;height:50px;border-radius:var(--r-sm);opacity:0;transition:opacity .4s;display:block}
+#waveCanvas.show{opacity:1}
+.tbox{background:var(--s2);border:1px solid var(--border2);border-radius:var(--r);padding:13px;margin-bottom:14px;min-height:60px;display:none}
+.tbox.show{display:block}
+.tbox-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--urgent);animation:blink .75s infinite;display:none}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.tbox-label{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.ttext{font-size:14px;line-height:1.6;color:var(--text);font-style:italic}
+.ttext-interim{color:var(--muted)}
+.aip{background:var(--surface);border:1px solid rgba(129,140,248,.22);border-radius:var(--r);padding:14px;display:none}
+.aip.show{display:block}
+.aip-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.aip-title{font-size:11px;font-weight:800;color:var(--purple);text-transform:uppercase;letter-spacing:.5px}
+.aip-conf{font-size:11px;color:var(--muted)}
+.ctrack{height:3px;background:var(--border);border-radius:3px;margin-bottom:10px;overflow:hidden}
+.cfill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--low),var(--accent));transition:width .9s}
+.ai-reason{font-size:12px;color:var(--muted);line-height:1.6;background:var(--s2);border-radius:var(--r-sm);padding:9px 11px;margin-bottom:12px;border-left:2px solid var(--purple);display:none}
+.aif{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid var(--border)}
+.aif:last-of-type{border-bottom:none}
+.aifk{font-size:10px;color:var(--muted);font-weight:800;width:58px;flex-shrink:0;text-transform:uppercase;letter-spacing:.3px}
+.ai-inp{background:var(--s2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--font);font-size:13px;padding:6px 9px;outline:none;width:100%}
+.ai-inp:focus{border-color:var(--accent)}
+.ai-inp option{background:var(--s2)}
+.lvrow{display:flex;gap:4px;flex:1}
+.lvb{flex:1;padding:6px 2px;border-radius:7px;border:1px solid var(--border);background:none;color:var(--muted);font-size:10px;font-weight:800;cursor:pointer;transition:all .15s;text-transform:uppercase;min-height:32px}
+.lvb.s-urgent{background:rgba(244,63,94,.2);color:var(--urgent);border-color:var(--urgent)}
+.lvb.s-high{background:rgba(251,146,60,.2);color:var(--high);border-color:var(--high)}
+.lvb.s-medium{background:rgba(250,204,21,.2);color:var(--medium);border-color:var(--medium)}
+.lvb.s-low{background:rgba(74,222,128,.2);color:var(--low);border-color:var(--low)}
+.aip-acts{display:flex;gap:10px;margin-top:14px}
+.confirm-btn{flex:1;padding:14px;background:linear-gradient(135deg,var(--low),#22c55e);color:#0a0f1e;border:none;border-radius:var(--r);font-size:15px;font-weight:800;cursor:pointer;min-height:50px}
+.confirm-btn:active{opacity:.8}
+.retry-btn{padding:14px 16px;background:none;color:var(--muted);border:1px solid var(--border);border-radius:var(--r);font-size:13px;font-weight:700;cursor:pointer;min-height:50px}
+.retry-btn:active{opacity:.6}
+.tips-wrap{margin-top:18px;padding-top:16px;border-top:1px solid var(--border)}
+.tips-label{font-size:11px;font-weight:800;color:var(--dimmed);text-transform:uppercase;letter-spacing:.5px;margin-bottom:9px}
+.tip{background:var(--s2);border:1px solid var(--border);border-radius:var(--r-sm);padding:11px 13px;font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:7px;cursor:pointer;min-height:44px;display:flex;align-items:center}
+.tip:active{opacity:.6}
+.tip em{color:var(--accent);font-style:normal;font-weight:600}
+
+/* ── SHEET MODAL ── */
+.sheet-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:300;display:flex;align-items:flex-end;justify-content:center;animation:fadein .2s}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.sheet{background:var(--surface);border-radius:22px 22px 0 0;width:100%;max-width:480px;padding:18px 16px calc(var(--safe-bot) + 24px);max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;animation:slideup .3s cubic-bezier(.32,0,.67,0)}
+@keyframes slideup{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.sheet-handle{width:36px;height:5px;background:var(--border2);border-radius:3px;margin:0 auto 16px}
+.sheet-title{font-size:17px;font-weight:800;margin-bottom:14px}
+.fg{margin-bottom:13px}
+.flabel{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;display:block}
+.finput{width:100%;padding:12px 13px;background:var(--bg);border:1px solid var(--border2);border-radius:var(--r-sm);color:var(--text);font-size:15px;font-family:var(--font);outline:none;min-height:44px}
+.finput:focus{border-color:var(--accent)}
+textarea.finput{resize:vertical;min-height:80px;font-size:14px}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lsel{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.lopt{padding:10px 4px;border-radius:var(--r-sm);border:1px solid var(--border);background:none;color:var(--muted);font-size:11px;font-weight:800;cursor:pointer;text-align:center;text-transform:uppercase;min-height:44px}
+.lopt:active{opacity:.7}
+.lopt.s-urgent{background:rgba(244,63,94,.2);color:var(--urgent);border-color:var(--urgent)}
+.lopt.s-high{background:rgba(251,146,60,.2);color:var(--high);border-color:var(--high)}
+.lopt.s-medium{background:rgba(250,204,21,.2);color:var(--medium);border-color:var(--medium)}
+.lopt.s-low{background:rgba(74,222,128,.2);color:var(--low);border-color:var(--low)}
+.sbtn{width:100%;padding:15px;background:var(--accent2);color:#fff;border:none;border-radius:var(--r);font-size:16px;font-weight:800;cursor:pointer;margin-top:6px;min-height:52px}
+.sbtn:active{opacity:.8}
+.suggest-box{background:var(--s3);border:1px solid var(--border2);border-radius:var(--r-sm);margin-top:5px;overflow:hidden;max-height:160px;overflow-y:auto;display:none}
+.sug-item{padding:11px 13px;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:44px}
+.sug-item:active{background:var(--s2)}
+.sug-av{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--accent2),var(--purple));display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;flex-shrink:0}
+.sug-name{font-weight:600;font-size:13px}
+.sug-det{font-size:11px;color:var(--muted)}
+
+/* ── ALERT BANNER ── */
+.abanner{position:fixed;top:0;left:0;right:0;z-index:600;background:var(--urgent);color:#fff;padding:calc(var(--safe-top) + 12px) 16px 12px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:10px;transform:translateY(-110%);transition:transform .4s}
+.abanner.show{transform:translateY(0)}
+.abanner-x{margin-left:auto;background:rgba(255,255,255,.3);border:none;color:#fff;width:26px;height:26px;border-radius:50%;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center}
+
+/* ── UNDO TOAST ── */
+.undo-toast{position:fixed;bottom:calc(var(--nav-h) + var(--safe-bot) + 12px);left:50%;transform:translateX(-50%) translateY(20px);background:var(--s3);border:1px solid var(--border2);border-radius:14px;padding:12px 16px;display:flex;align-items:center;gap:10px;font-size:13px;z-index:400;opacity:0;transition:all .3s;pointer-events:none;white-space:nowrap;box-shadow:0 4px 24px rgba(0,0,0,.5)}
+.undo-toast.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+.undo-msg{color:var(--muted)}.undo-name{color:var(--text);font-weight:600;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.undo-btn{background:var(--low);color:#0a0f1e;border:none;border-radius:8px;padding:6px 13px;font-size:13px;font-weight:800;cursor:pointer;min-height:34px}
+.undo-btn:active{opacity:.7}
+
+/* ── EMPTY ── */
+.empty{text-align:center;padding:60px 20px;color:var(--muted)}
+.empty-icon{font-size:52px;margin-bottom:12px}
+.empty-title{font-size:16px;font-weight:700;color:var(--text);margin-bottom:6px}
+.empty-sub{font-size:13px;line-height:1.6}
+
+select.finput option{background:#1c2640}
+
+/* ── VOICE CONTROL ── */
+@keyframes vcpulse{0%,100%{box-shadow:0 0 0 0 rgba(56,189,248,.5)}60%{box-shadow:0 0 0 20px rgba(56,189,248,0)}}
+.mic-ring.vcactive{background:rgba(56,189,248,.12);border:2px solid var(--accent);animation:vcpulse 1.4s infinite}
+
+
+/* ── SETTINGS APPEARANCE ── */
+.theme-swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatch{width:32px;height:32px;border-radius:8px;cursor:pointer;border:2px solid transparent;transition:all .2s;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.swatch.active{border-color:var(--accent);box-shadow:0 0 0 2px rgba(56,189,248,.4)}
+.swatch:active{transform:scale(.88)}
+.swatch-custom{background:var(--s2);border:2px dashed var(--border2)!important;color:var(--muted)}
+.swatch-light{border:2px solid var(--border2)!important}
+.font-preview{font-size:11px;color:var(--muted);margin-left:8px}
+/* light mode override */
+body.light-mode{--bg:#f5f7fa;--surface:#ffffff;--s2:#eef0f5;--s3:#e4e7ef;--border:rgba(0,0,0,.09);--border2:rgba(0,0,0,.18);--text:#111827;--muted:#6b7280;--dimmed:#9ca3af}
+body.light-mode .logo-text{-webkit-text-fill-color:transparent}
+/* reduced motion */
+body.no-motion *{animation:none!important;transition:none!important}
+
+</style>
+</head>
+<body>
+
+<div class="abanner" id="alertBanner">
+  <span>🔔</span><span id="alertText"></span>
+  <button class="abanner-x" onclick="document.getElementById('alertBanner').classList.remove('show')">✕</button>
+</div>
+
+<!-- VOICE OVERLAY -->
+<div class="vo" id="voiceOverlay">
+  <div class="vo-inner">
+    <div class="vo-topbar">
+      <div class="vo-title" id="voTitle">🎙 AI Voice Input</div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="lang-toggle" onclick="switchLang()">
+          <div class="lang-opt" id="lt-en">EN</div>
+          <div class="lang-opt active" id="lt-zh">中文</div>
+        </div>
+        <div class="vo-close" onclick="closeVO()">✕</div>
+      </div>
+    </div>
+    <div class="mic-area">
+      <div class="mic-ring idle" id="micRing" onclick="toggleVoice()">
+        <div class="mic-icon" id="micIcon">🎙</div>
+      </div>
+      <div class="mic-hint idle" id="micHint">Tap to start</div>
+    </div>
+    <div class="wave-wrap"><canvas id="waveCanvas"></canvas></div>
+    <div class="tbox" id="tbox">
+      <div class="tbox-top">
+        <div class="live-dot" id="liveDot"></div>
+        <div class="tbox-label" id="tboxLabel">You said</div>
+      </div>
+      <div class="ttext" id="tFinal"></div>
+      <div class="ttext ttext-interim" id="tInterim"></div>
+    </div>
+    <div class="aip" id="aiPanel">
+      <div class="aip-hd">
+        <div class="aip-title">✦ AI Analysis</div>
+        <div class="aip-conf" id="aiConf">—</div>
+      </div>
+      <div class="ctrack"><div class="cfill" id="cfill" style="width:0"></div></div>
+      <div class="ai-reason" id="aiReason"></div>
+      <div id="aiFields"></div>
+      <div class="aip-acts">
+        <button class="confirm-btn" onclick="confirmAi()">✓ Save Task</button>
+        <button class="retry-btn" onclick="retryVoice()">↩ Redo</button>
+      </div>
+    </div>
+    <div class="tips-wrap" id="voiceTips">
+      <div class="tips-label" id="tipsLabel">Try saying…</div>
+      <div id="tipsEn">
+        <div class="tip" onclick="useTip(this)"><em>"Call client — urgent, today at 3pm"</em></div>
+        <div class="tip" onclick="useTip(this)"><em>"Monthly expense report, medium priority"</em></div>
+        <div class="tip" onclick="useTip(this)"><em>"Doctor appointment next Thursday 9:30am"</em></div>
+      </div>
+      <div id="tipsZh" style="display:none">
+        <div class="tip" onclick="useTip(this)"><em>"明天下午三点跟客户开会，非常紧急"</em></div>
+        <div class="tip" onclick="useTip(this)"><em>"每个月提交财务报销，中等优先级"</em></div>
+        <div class="tip" onclick="useTip(this)"><em>"下周四上午九点半去看医生"</em></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- APP SHELL -->
+<div class="shell">
+  <!-- HEADER -->
+  <div class="hdr">
+    <div class="hdr-row">
+      <div class="logo">
+        <div class="logo-mark">🔔</div>
+        <div class="logo-text">Nagging</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="hbtn" id="vcBtn" onclick="openVC()" title="Voice Control" style="position:relative">🎤
+          <span id="vcDot" style="display:none;position:absolute;top:2px;right:2px;width:8px;height:8px;background:var(--urgent);border-radius:50%;border:2px solid var(--surface)"></span>
+        </button>
+        <button class="hbtn" id="summaryBtn" onclick="openSummaryOverlay()" title="Summarise today">📋</button>
+        <button class="hbtn" onclick="broadcastAll()" title="Broadcast">📢</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGES -->
+  <div class="pages">
+
+    <!-- TASKS -->
+    <div class="page active" id="page-tasks">
+      <div class="stats">
+        <div class="stat"><div class="stat-n" id="s-total" style="color:var(--accent)">0</div><div class="stat-l">Total</div></div>
+        <div class="stat"><div class="stat-n" id="s-urgent" style="color:var(--urgent)">0</div><div class="stat-l">Urgent</div></div>
+        <div class="stat"><div class="stat-n" id="s-today" style="color:var(--high)">0</div><div class="stat-l">Today</div></div>
+        <div class="stat"><div class="stat-n" id="s-done" style="color:var(--low)">0</div><div class="stat-l">Done</div></div>
+      </div>
+      <div class="fbar">
+        <div class="fchip active" onclick="setFilter('all',this)">All</div>
+        <div class="fchip" onclick="setFilter('urgent',this)">🔴 Urgent</div>
+        <div class="fchip" onclick="setFilter('high',this)">🟠 High</div>
+        <div class="fchip" onclick="setFilter('medium',this)">🟡 Medium</div>
+        <div class="fchip" onclick="setFilter('low',this)">🟢 Low</div>
+        <div class="fchip" onclick="setFilter('done',this)">✅ Done</div>
+      </div>
+      <div class="tasks" id="taskList"></div>
+    </div>
+
+    <!-- TODAY -->
+    <div class="page" id="page-today">
+      <div class="tasks" id="todayList"></div>
+    </div>
+
+    <!-- CONTACTS -->
+    <div class="page" id="page-contacts">
+      <input class="ct-search" id="ctSearch" placeholder="Search contacts…" oninput="renderContacts(this.value)">
+      <div id="contactList"></div>
+      <button class="add-ct-btn" onclick="openAddContact()">＋ Add Contact</button>
+    </div>
+
+    <!-- ALERTS -->
+    <div class="page" id="page-alerts">
+      <div class="ss"><div class="st">📅 Scheduled Tasks</div><div id="scheduledAlerts"></div></div>
+      <div class="ss"><div class="st">⏰ Alert Log</div><div id="alertLog" style="font-size:12px;color:var(--muted);line-height:2"></div></div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="page" id="page-settings">
+
+      <!-- APPEARANCE -->
+      <div class="ss">
+        <div class="st">🎨 Appearance</div>
+
+        <!-- Font Size -->
+        <div class="sr">
+          <div><div class="sl">Font Size</div><div class="ssub" id="fontSizeLabel">Medium (14px)</div></div>
+          <input class="sinp" type="range" min="11" max="18" step="1" value="14" id="fontSize"
+            style="width:90px"
+            oninput="previewFontSize(parseInt(this.value))">
+        </div>
+
+        <!-- Background Theme -->
+        <div class="sr" style="flex-direction:column;align-items:flex-start;gap:10px">
+          <div><div class="sl">App Background</div><div class="ssub">Theme or custom colour</div></div>
+          <div class="theme-swatches" id="themeSwatches">
+            <div class="swatch active" data-bg="#0a0f1e" data-surface="#141b2d" data-name="Midnight" title="Midnight" style="background:#0a0f1e" onclick="pickTheme(this)"></div>
+            <div class="swatch" data-bg="#0d1117" data-surface="#161b22" data-name="GitHub Dark" title="GitHub Dark" style="background:#0d1117" onclick="pickTheme(this)"></div>
+            <div class="swatch" data-bg="#1a0533" data-surface="#240a44" data-name="Deep Purple" title="Deep Purple" style="background:#1a0533" onclick="pickTheme(this)"></div>
+            <div class="swatch" data-bg="#001a12" data-surface="#002b1c" data-name="Forest" title="Forest" style="background:#001a12" onclick="pickTheme(this)"></div>
+            <div class="swatch" data-bg="#1a0a00" data-surface="#2b1200" data-name="Ember" title="Ember" style="background:#1a0a00" onclick="pickTheme(this)"></div>
+            <div class="swatch" data-bg="#0a1a2a" data-surface="#0d2540" data-name="Ocean" title="Ocean" style="background:#0a1a2a" onclick="pickTheme(this)"></div>
+            <div class="swatch swatch-light" data-bg="#f5f7fa" data-surface="#ffffff" data-name="Light" title="Light Mode" style="background:#f5f7fa" onclick="pickTheme(this)"></div>
+            <div class="swatch swatch-custom" title="Custom colour" onclick="document.getElementById('customBgInput').click()">
+              <span style="font-size:16px">+</span>
+            </div>
+          </div>
+          <input type="color" id="customBgInput" style="display:none" oninput="applyCustomBg(this.value)">
+          <div style="display:flex;align-items:center;gap:7px;width:100%">
+            <div style="font-size:11px;color:var(--muted);flex-shrink:0">Hex:</div>
+            <input class="sinp" id="bgHexInput" placeholder="#0a0f1e" maxlength="7"
+              style="flex:1;font-family:monospace;font-size:12px"
+              oninput="applyHexBg(this.value)">
+            <div id="bgHexPreview" style="width:22px;height:22px;border-radius:6px;background:#0a0f1e;border:1px solid var(--border2);flex-shrink:0"></div>
+          </div>
+        </div>
+
+        <!-- Dark Mode -->
+        <div class="sr">
+          <div><div class="sl">Dark Mode</div><div class="ssub">Force dark colours</div></div>
+          <div class="tog on" id="tog-dark" onclick="toggleDarkMode(this)"></div>
+        </div>
+
+        <!-- Reduced Motion -->
+        <div class="sr">
+          <div><div class="sl">Reduced Motion</div><div class="ssub">Disable animations</div></div>
+          <div class="tog" id="tog-motion" onclick="toggleReducedMotion(this)"></div>
+        </div>
+      </div>
+
+      <!-- VOICE PERSONA -->
+      <div class="ss">
+        <div class="st">🎭 Voice Persona</div>
+        <div class="sr" style="flex-direction:column;align-items:flex-start;gap:10px">
+          <div style="width:100%">
+            <select class="finput" id="voicePersona" onchange="previewPersona(this.value)" style="font-size:13px">
+              <option value="assistant">🤖 Assistant — calm, professional</option>
+              <option value="coach">💪 Coach — upbeat, motivating</option>
+              <option value="friend">😊 Friend — warm, casual</option>
+              <option value="sergeant">🪖 Sergeant — stern, direct</option>
+              <option value="zen">🧘 Zen — slow, soothing</option>
+              <option value="custom">⚙️ Custom (use speed/pitch below)</option>
+            </select>
+          </div>
+          <div id="personaDesc" style="font-size:11px;color:var(--muted);line-height:1.6;background:var(--s2);border-radius:8px;padding:8px 10px;width:100%;border-left:2px solid var(--purple)">Calm and professional. Default assistant voice.</div>
+          <button onclick="testPersona()" style="background:rgba(129,140,248,.15);border:1px solid rgba(129,140,248,.4);color:var(--purple);padding:7px 14px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;width:100%">▶ Preview Voice</button>
+        </div>
+        <div class="sr"><div class="sl">Speed</div><input class="sinp" type="range" min="0.5" max="1.5" step="0.1" value="1" id="vRate" style="width:90px" oninput="vRateV.textContent=parseFloat(this.value).toFixed(1)"><span id="vRateV" style="font-size:13px;color:var(--muted);min-width:26px;text-align:right">1.0</span></div>
+        <div class="sr"><div class="sl">Pitch</div><input class="sinp" type="range" min="0.5" max="2" step="0.1" value="1" id="vPitch" style="width:90px" oninput="vPitchV.textContent=parseFloat(this.value).toFixed(1)"><span id="vPitchV" style="font-size:13px;color:var(--muted);min-width:26px;text-align:right">1.0</span></div>
+      </div>
+
+      <!-- EMAIL -->
+      <div class="ss">
+        <div class="st">📧 Email</div>
+        <div class="sr"><div><div class="sl">Client Email</div><div class="ssub">Auto reports</div></div></div>
+        <input class="finput" id="clientEmail" type="email" placeholder="client@example.com" style="margin-top:8px">
+      </div>
+
+      <!-- ALERTS -->
+      <div class="ss">
+        <div class="st">🔔 Alerts</div>
+        <div class="sr"><div><div class="sl">Morning Briefing</div><div class="ssub">Voice + email</div></div><div class="tog on" id="tog-morning" onclick="this.classList.toggle('on')"></div></div>
+        <div class="sr"><div class="sl">Time</div><input class="sinp" id="morningTime" type="time" value="08:00"></div>
+        <div class="sr"><div><div class="sl">Evening Summary</div></div><div class="tog on" id="tog-evening" onclick="this.classList.toggle('on')"></div></div>
+        <div class="sr"><div class="sl">Time</div><input class="sinp" id="eveningTime" type="time" value="18:00"></div>
+        <div class="sr"><div><div class="sl">2hr Warning</div></div><div class="tog on" id="tog-2hr" onclick="this.classList.toggle('on')"></div></div>
+        <div class="sr"><div><div class="sl">24hr Warning</div></div><div class="tog on" id="tog-24hr" onclick="this.classList.toggle('on')"></div></div>
+      </div>
+
+      <button class="save-btn" onclick="saveSettings()">💾 Save Settings</button>
+    </div>
+
+  </div><!-- /pages -->
+
+  <!-- BOTTOM NAV -->
+  <nav class="nav">
+    <button class="nav-btn active" id="nb-tasks" onclick="switchPage('tasks',this)">
+      <span class="nav-icon">✅</span><span class="nav-label">Tasks</span>
+    </button>
+    <button class="nav-btn" id="nb-today" onclick="switchPage('today',this)">
+      <span class="nav-icon">📅</span><span class="nav-label">Today</span>
+    </button>
+    <button class="nav-btn nav-add" id="nb-add" onclick="toggleFab()">
+      <span class="nav-add-ring" id="navAddRing">＋</span>
+      <span class="nav-label">Add</span>
+    </button>
+    <button class="nav-btn" id="nb-contacts" onclick="switchPage('contacts',this)">
+      <span class="nav-icon">👥</span><span class="nav-label">Contacts</span>
+    </button>
+    <button class="nav-btn" id="nb-settings" onclick="switchPage('settings',this)">
+      <span class="nav-icon">⚙️</span><span class="nav-label">Settings</span>
+    </button>
+  </nav>
+</div>
+
+<!-- FAB MENU (rises above centre nav btn) -->
+<div class="fab-menu" id="fabMenu">
+  <div class="fab-item"><span class="fab-lbl">🎙 AI Voice</span><button class="fab-sub voice" onclick="openVO()">🎙</button></div>
+  <div class="fab-item"><span class="fab-lbl">✏️ Manual</span><button class="fab-sub manual" onclick="openAddModal()">✏️</button></div>
+</div>
+
+<!-- UNDO TOAST -->
+<div class="undo-toast" id="undoToast">
+  <span class="undo-msg">Done:</span>
+  <span class="undo-name" id="undoName"></span>
+  <button class="undo-btn" onclick="undoComplete()">↩ Undo</button>
+</div>
+
+<!-- TASK SHEET -->
+<div id="taskSheet" style="display:none" onclick="if(event.target.id==='taskSheet')closeSheet('taskSheet')">
+  <div class="sheet-backdrop">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title" id="sheetTitle">New Task</div>
+      <div class="fg"><label class="flabel">Title *</label><input class="finput" id="f-title" placeholder="What needs to be done?" maxlength="80"></div>
+      <div class="fg"><label class="flabel">Description</label><textarea class="finput" id="f-desc" placeholder="Details…" style="min-height:70px"></textarea></div>
+      <div class="fg">
+        <label class="flabel">Linked Contact</label>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input class="finput" id="f-contact-name" placeholder="Contact name" style="flex:1" oninput="filterSuggest(this.value)" autocomplete="off">
+          <button type="button" onclick="openContactPicker()" style="background:var(--s2);border:1px solid var(--border2);color:var(--accent);padding:11px 14px;border-radius:10px;cursor:pointer;font-size:14px;white-space:nowrap;min-height:44px">📇</button>
+        </div>
+        <div class="suggest-box" id="suggestBox"></div>
+        <input type="hidden" id="f-contact-id">
+      </div>
+      <div class="fg"><label class="flabel">Category</label>
+        <select class="finput" id="f-cat">
+          <option value="work">Work</option><option value="personal">Personal</option><option value="client">Client</option><option value="health">Health</option><option value="finance">Finance</option><option value="other">Other</option>
+        </select>
+      </div>
+      <div class="frow">
+        <div class="fg"><label class="flabel">Due Date</label><input class="finput" id="f-date" type="date"></div>
+        <div class="fg"><label class="flabel">Due Time</label><input class="finput" id="f-time" type="time"></div>
+      </div>
+      <div class="fg"><label class="flabel">Recurrence</label>
+        <select class="finput" id="f-recur"><option value="none">One-time</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select>
+      </div>
+      <div class="fg"><label class="flabel">Urgency</label>
+        <div class="lsel">
+          <button class="lopt" data-level="urgent" onclick="selLv('urgent')">🔴 Urgent</button>
+          <button class="lopt" data-level="high" onclick="selLv('high')">🟠 High</button>
+          <button class="lopt s-medium" data-level="medium" onclick="selLv('medium')">🟡 Med</button>
+          <button class="lopt" data-level="low" onclick="selLv('low')">🟢 Low</button>
+        </div>
+      </div>
+      <input type="hidden" id="f-id">
+      <button class="sbtn" onclick="saveTask()">Save Task</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONTACT SHEET -->
+<div id="contactSheet" style="display:none" onclick="if(event.target.id==='contactSheet')closeSheet('contactSheet')">
+  <div class="sheet-backdrop">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title" id="ctSheetTitle">New Contact</div>
+      <div class="fg"><label class="flabel">Full Name *</label><input class="finput" id="ct-name" placeholder="Jane Smith"></div>
+      <div class="fg"><label class="flabel">Phone</label><input class="finput" id="ct-phone" type="tel" placeholder="+61 4xx xxx xxx"></div>
+      <div class="fg"><label class="flabel">Email</label><input class="finput" id="ct-email" type="email" placeholder="jane@example.com"></div>
+      <div class="fg"><label class="flabel">Company</label><input class="finput" id="ct-company" placeholder="Company or role"></div>
+      <input type="hidden" id="ct-id">
+      <button class="sbtn" onclick="saveContact()">Save Contact</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const _m={};
+const S={
+  get:(k,d='')=>{try{const v=localStorage.getItem(k);return v!=null?v:d}catch(e){return _m[k]!=null?_m[k]:d}},
+  set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){_m[k]=v}},
+};
+
+let tasks=JSON.parse(S.get('ng_tasks','[]'));
+let settings=JSON.parse(S.get('ng_settings','{}'));
+let contacts=JSON.parse(S.get('ng_contacts','[]'));
+let curFilter='all',curPage='tasks',editId=null,selLevel='medium';
+let fabOpen=false,aiDraft=null;
+let recognition=null,isListening=false,finalTxt='',interimTxt='';
+let alertLog=[],curLang='zh-CN';
+let audioCtx=null,analyser=null,micStream=null,rafId=null;
+const cvs=document.getElementById('waveCanvas');
+const c2=cvs.getContext('2d');
+
+const T={
+  en:{voTitle:'🎙 AI Voice',tipsLabel:'Try saying…',tapRec:'Tap to start',listening:'Listening…',analysing:'AI classifying…',done:'Review & confirm',save:'✓ Save Task',retry:'↩ Redo',confLabel:'% confidence',fTitle:'Title',fPriority:'Priority',fCategory:'Category',fDate:'Date',fTime:'Time',fRepeat:'Repeat',fNotes:'Notes',cats:{work:'Work',personal:'Personal',client:'Client',health:'Health',finance:'Finance',other:'Other'},recurs:{none:'One-time',daily:'Daily',weekly:'Weekly',monthly:'Monthly'},lvls:{urgent:'Urgent',high:'High',medium:'Medium',low:'Low'},deleteCfm:'Delete this task?',broadcastMsg:(n,u)=>`Nagging: ${n} tasks. ${u?u+' urgent. ':''}Have a great day!`,morningMsg:(n,u)=>`Good morning! ${n} tasks, ${u} urgent.`,eveningMsg:(d,p)=>`Good evening! ${d} done, ${p} pending.`,alertMsg:(t,m)=>`Alert! "${t}" in ${m} min.`,reminderMsg:(t,h)=>`Reminder: "${t}" in ~${h}hr.`,overdueMsg:(t,tm)=>`Overdue! "${t}" due at ${tm}.`,analysedMsg:(t,p,d)=>`Analysed: ${t}. Priority: ${p}. ${d?'Due '+d+'. ':''}Review now.`,savedMsg:(t,l)=>`Task "${t}" saved as ${l}.`},
+  zh:{voTitle:'🎙 语音输入',tipsLabel:'试着说…',tapRec:'点击开始录音',listening:'正在听…',analysing:'AI分析中…',done:'请确认',save:'✓ 保存任务',retry:'↩ 重录',confLabel:'% 置信度',fTitle:'标题',fPriority:'优先级',fCategory:'类别',fDate:'日期',fTime:'时间',fRepeat:'重复',fNotes:'备注',cats:{work:'工作',personal:'个人',client:'客户',health:'健康',finance:'财务',other:'其他'},recurs:{none:'单次',daily:'每天',weekly:'每周',monthly:'每月'},lvls:{urgent:'紧急',high:'高',medium:'中',low:'低'},deleteCfm:'确定删除？',broadcastMsg:(n,u)=>`播报：${n}个待办。${u?u+'个紧急。':''}加油！`,morningMsg:(n,u)=>`早上好！${n}个待办，${u}个紧急。`,eveningMsg:(d,p)=>`晚上好！完成${d}，待办${p}。`,alertMsg:(t,m)=>`提醒！"${t}"还有${m}分钟。`,reminderMsg:(t,h)=>`提醒："${t}"约${h}小时后。`,overdueMsg:(t,tm)=>`超时！"${t}"应于${tm}完成。`,analysedMsg:(t,p,d)=>`分析完成：${t}。优先级：${p}。${d?'截止：'+d+'。':''}请确认。`,savedMsg:(t,l)=>`"${t}"已保存，优先级：${l}。`}
+};
+function tr(k,...a){const L=curLang.startsWith('zh')?'zh':'en';const v=T[L][k];return typeof v==='function'?v(...a):v||k}
+function tcat(c){return T[curLang.startsWith('zh')?'zh':'en'].cats[c]||c}
+function trecur(r){return T[curLang.startsWith('zh')?'zh':'en'].recurs[r]||r}
+function tlvl(l){return T[curLang.startsWith('zh')?'zh':'en'].lvls[l]||l}
+function switchLang(){curLang=curLang.startsWith('zh')?'en-AU':'zh-CN';applyLangUI()}
+function applyLangUI(){
+  const zh=curLang.startsWith('zh');
+  document.getElementById('lt-en').className='lang-opt'+(zh?'':' active');
+  document.getElementById('lt-zh').className='lang-opt'+(zh?' active':'');
+  document.getElementById('voTitle').textContent=tr('voTitle');
+  document.getElementById('tipsLabel').textContent=tr('tipsLabel');
+  document.getElementById('tipsEn').style.display=zh?'none':'block';
+  document.getElementById('tipsZh').style.display=zh?'block':'none';
+  const h=document.getElementById('micHint');if(h&&!isListening)h.textContent=tr('tapRec');
+}
+
+function init(){
+  if(!tasks.length)seed();
+  applySettings();applyLangUI();renderAll();startScheduler();setupSR();
+  try{if('Notification'in window)Notification.requestPermission()}catch(e){}
+}
+function seed(){
+  const f=d=>d.toISOString().split('T')[0];
+  const n=new Date(),t1=new Date(n),t2=new Date(n),t3=new Date(n);
+  t1.setDate(n.getDate()+1);t2.setDate(n.getDate()+5);t3.setDate(n.getDate()-1);
+  if(!contacts.length){contacts=[{id:'c1',name:'Sarah Chen',phone:'+61412345678',email:'sarah@acme.com',company:'Acme Corp'},{id:'c2',name:'James Wilson',phone:'+61498765432',email:'james@globaltech.com',company:'GlobalTech'},{id:'c3',name:'Dr. Emily Park',phone:'+61391234567',email:'emily@cityclinic.com',company:'City Clinic'}];saveContacts()}
+  tasks=[
+    {id:uid(),title:'Review Q3 client report',desc:'Check figures and prepare exec summary',level:'urgent',cat:'client',date:f(t1),time:'14:00',recur:'none',done:false,created:Date.now(),ai:false,contactId:'c1',contactName:'Sarah Chen'},
+    {id:uid(),title:'Team standup meeting',desc:'Daily 15-min sync',level:'high',cat:'work',date:f(n),time:'09:30',recur:'daily',done:false,created:Date.now()-1e3,ai:false,contactId:'c2',contactName:'James Wilson'},
+    {id:uid(),title:'Submit expense claims',desc:'Monthly finance deadline',level:'medium',cat:'finance',date:f(t2),time:'',recur:'monthly',done:false,created:Date.now()-2e3,ai:false},
+    {id:uid(),title:'Doctor appointment',desc:'Annual checkup',level:'high',cat:'health',date:f(t1),time:'15:00',recur:'none',done:false,created:Date.now()-3e3,ai:false,contactId:'c3',contactName:'Dr. Emily Park'},
+    {id:uid(),title:'Send project invoice',desc:'',level:'urgent',cat:'client',date:f(t3),time:'17:00',recur:'none',done:true,created:Date.now()-4e3,ai:false,contactId:'c1',contactName:'Sarah Chen'},
+  ];save();
+}
+function uid(){return Math.random().toString(36).slice(2,10)}
+function save(){S.set('ng_tasks',JSON.stringify(tasks))}
+function saveSets(){S.set('ng_settings',JSON.stringify(settings))}
+function saveContacts(){S.set('ng_contacts',JSON.stringify(contacts))}
+function todayStr(){return new Date().toISOString().split('T')[0]}
+function esc(s){return s?(s+'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'):''}
+function llbl(l){return{urgent:'🔴 Urgent',high:'🟠 High',medium:'🟡 Medium',low:'🟢 Low'}[l]||l}
+
+function applySettings(){
+  document.getElementById('clientEmail').value=settings.email||'';
+  document.getElementById('morningTime').value=settings.morning||'08:00';
+  document.getElementById('eveningTime').value=settings.evening||'18:00';
+  const r=settings.rate||1,p=settings.pitch||1;
+  document.getElementById('vRate').value=r;document.getElementById('vPitch').value=p;
+  document.getElementById('vRateV').textContent=r.toFixed(1);document.getElementById('vPitchV').textContent=p.toFixed(1);
+  if(settings.morningOn===false)document.getElementById('tog-morning').classList.remove('on');
+  if(settings.eveningOn===false)document.getElementById('tog-evening').classList.remove('on');
+  if(settings.alert2===false)document.getElementById('tog-2hr').classList.remove('on');
+  if(settings.alert24===false)document.getElementById('tog-24hr').classList.remove('on');
+  // Appearance
+  const fs=settings.fontSize||14;
+  document.getElementById('fontSize').value=fs;
+  applyFontSize(fs);
+  const bg=settings.bgColor||'#0a0f1e',sf=settings.surfaceColor||'#141b2d';
+  document.getElementById('bgHexInput').value=bg;
+  document.getElementById('bgHexPreview').style.background=bg;
+  applyBgColors(bg,sf);
+  markActiveSwatch(bg);
+  // Dark mode
+  if(settings.darkMode===false){document.body.classList.remove('dark-mode');document.getElementById('tog-dark').classList.remove('on')}
+  // Reduced motion
+  if(settings.reducedMotion===true){document.body.classList.add('no-motion');document.getElementById('tog-motion').classList.add('on')}
+  // Voice persona
+  const persona=settings.persona||'assistant';
+  document.getElementById('voicePersona').value=persona;
+  applyPersonaSliders(persona);
+  updatePersonaDesc(persona);
+}
+function saveSettings(){
+  settings.email=document.getElementById('clientEmail').value;
+  settings.morning=document.getElementById('morningTime').value;
+  settings.evening=document.getElementById('eveningTime').value;
+  settings.rate=parseFloat(document.getElementById('vRate').value);
+  settings.pitch=parseFloat(document.getElementById('vPitch').value);
+  settings.morningOn=document.getElementById('tog-morning').classList.contains('on');
+  settings.eveningOn=document.getElementById('tog-evening').classList.contains('on');
+  settings.alert2=document.getElementById('tog-2hr').classList.contains('on');
+  settings.alert24=document.getElementById('tog-24hr').classList.contains('on');
+  // Appearance
+  settings.fontSize=parseInt(document.getElementById('fontSize').value);
+  settings.bgColor=document.getElementById('bgHexInput').value||'#0a0f1e';
+  settings.darkMode=document.getElementById('tog-dark').classList.contains('on');
+  settings.reducedMotion=document.getElementById('tog-motion').classList.contains('on');
+  settings.persona=document.getElementById('voicePersona').value;
+  saveSets();showAlert('✅ Settings saved',2500);speak('Settings saved.');
+}
+
+function renderAll(){updateStats();renderTaskList();renderToday();renderAlertsTab()}
+function updateStats(){
+  const td=todayStr();
+  document.getElementById('s-total').textContent=tasks.filter(t=>!t.done).length;
+  document.getElementById('s-urgent').textContent=tasks.filter(t=>!t.done&&t.level==='urgent').length;
+  document.getElementById('s-today').textContent=tasks.filter(t=>!t.done&&t.date===td).length;
+  document.getElementById('s-done').textContent=tasks.filter(t=>t.done).length;
+}
+
+function renderTaskList(){
+  const ord={urgent:0,high:1,medium:2,low:3};
+  let f=curFilter==='done'?tasks.filter(t=>t.done):curFilter==='all'?tasks.filter(t=>!t.done):tasks.filter(t=>!t.done&&t.level===curFilter);
+  f=[...f].sort((a,b)=>ord[a.level]-ord[b.level]||(a.date||'').localeCompare(b.date||''));
+  document.getElementById('taskList').innerHTML=f.length?f.map(tc).join(''):
+    `<div class="empty"><div class="empty-icon">📋</div><div class="empty-title">No tasks here</div><div class="empty-sub">Tap ＋ to add one</div></div>`;
+}
+function renderToday(){
+  const td=todayStr(),f=tasks.filter(t=>t.date===td&&!t.done);
+  document.getElementById('todayList').innerHTML=f.length?f.map(tc).join(''):
+    `<div class="empty"><div class="empty-icon">🎉</div><div class="empty-title">All clear today!</div><div class="empty-sub">Nothing due today</div></div>`;
+}
+function tc(t){
+  const dl=fmtDate(t),dc=dCls(t);
+  return`<div class="tc ${t.level}${t.done?' done':''}" id="card-${t.id}" data-id="${t.id}">
+    <div class="tc-top">
+      <div class="drag-handle" onpointerdown="dragStart(event,'${t.id}')">⠿</div>
+      <div class="tchk${t.done?' on':''}" onclick="toggleDone('${t.id}')"></div>
+      <div class="tc-body">
+        <div class="ttitle">${esc(t.title)}</div>
+        <div class="tmeta">
+          <span class="badge ${t.level}">${llbl(t.level)}</span>
+          ${t.cat?`<span style="font-size:10px;color:var(--muted)">${t.cat}</span>`:''}
+          ${t.recur&&t.recur!=='none'?`<span style="font-size:10px;color:var(--accent)">↺${t.recur}</span>`:''}
+          ${dl?`<span class="tdate ${dc}">${dl}</span>`:''}
+          ${t.ai?'<span class="ai-tag">✦AI</span>':''}
+        </div>
+      </div>
+    </div>
+    ${t.desc?`<div class="tc-desc">${esc(t.desc)}</div>`:''}
+    ${cstrip(t)}
+    <div class="tactions">
+      ${t.done?`<button class="tact rv" onclick="retrieveTask('${t.id}')">↩ Restore</button>`:`<button class="tact up" onclick="moveUp('${t.id}')">▲ Up</button>`}
+      <button class="tact sp" onclick="speakTask('${t.id}')">🔊</button>
+      <button class="tact ed" onclick="openEdit('${t.id}')">✏️</button>
+      <button class="tact dl" onclick="delTask('${t.id}')">✕</button>
+    </div>
+  </div>`;
+}
+function fmtDate(t){
+  if(!t.date)return'';
+  const td=todayStr(),tm=new Date();tm.setDate(tm.getDate()+1);
+  const tms=tm.toISOString().split('T')[0],ti=t.time?' '+t.time:'';
+  if(t.date===td)return'Today'+ti;if(t.date===tms)return'Tomorrow'+ti;return t.date+ti;
+}
+function dCls(t){if(!t.date||!t.time)return'';const d=new Date(t.date+'T'+t.time)-new Date();return d<0?'overdue':d<7200000?'soon':''}
+
+function toggleDone(id){
+  const t=tasks.find(x=>x.id===id);if(!t)return;
+  t.done=!t.done;save();renderAll();
+  if(t.done){clearTimeout(undoTmr);document.getElementById('undoName').textContent=t.title.length>24?t.title.slice(0,24)+'…':t.title;const toast=document.getElementById('undoToast');toast.classList.add('show');undoTmr=setTimeout(()=>toast.classList.remove('show'),5000)}
+}
+let undoTmr=null;
+function undoComplete(){clearTimeout(undoTmr);document.getElementById('undoToast').classList.remove('show');const r=tasks.filter(t=>t.done).sort((a,b)=>b.created-a.created)[0];if(r){r.done=false;save();renderAll();showAlert('↩ Restored: '+r.title,2500)}}
+function retrieveTask(id){const t=tasks.find(x=>x.id===id);if(t){t.done=false;save();renderAll();showAlert('↩ Restored: '+t.title,2500)}}
+function moveUp(id){const i=tasks.findIndex(x=>x.id===id);if(i>0)[tasks[i],tasks[i-1]]=[tasks[i-1],tasks[i]];const t=tasks.find(x=>x.id===id),ls=['low','medium','high','urgent'],li=ls.indexOf(t.level);if(li<3)t.level=ls[li+1];save();renderAll()}
+function delTask(id){if(confirm(tr('deleteCfm'))){tasks=tasks.filter(t=>t.id!==id);save();renderAll()}}
+function speakTask(id){const t=tasks.find(x=>x.id===id);if(t)speak(`Task: ${t.title}. Priority: ${t.level}. ${t.date?'Due '+fmtDate(t)+'. ':''}${t.desc||''}`)}
+function setFilter(f,el){curFilter=f;document.querySelectorAll('.fchip').forEach(c=>c.classList.remove('active'));el.classList.add('active');renderTaskList()}
+
+function switchPage(p,el){
+  curPage=p;
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  if(p==='contacts')renderContacts();
+  if(p==='alerts')renderAlertsTab();
+}
+
+function toggleFab(){
+  fabOpen=!fabOpen;
+  document.getElementById('fabMenu').className='fab-menu'+(fabOpen?' open':'');
+  const addBtn=document.getElementById('nb-add');
+  if(fabOpen)addBtn.classList.add('open');else addBtn.classList.remove('open');
+}
+function openVO(){if(fabOpen)toggleFab();document.getElementById('voiceOverlay').classList.add('open');resetVO()}
+function closeVO(){document.getElementById('voiceOverlay').classList.remove('open');if(isListening)try{recognition.stop()}catch(e){}stopWave()}
+function openAddModal(){
+  if(fabOpen)toggleFab();editId=null;selLevel='medium';
+  document.getElementById('sheetTitle').textContent='New Task';
+  ['f-title','f-desc','f-contact-name'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-contact-id').value='';document.getElementById('suggestBox').style.display='none';
+  document.getElementById('f-date').value=todayStr();document.getElementById('f-time').value='';
+  document.getElementById('f-cat').value='work';document.getElementById('f-recur').value='none';
+  document.getElementById('f-id').value='';updLvBtns();
+  document.getElementById('taskSheet').style.display='block';
+}
+function openEdit(id){
+  const t=tasks.find(x=>x.id===id);if(!t)return;editId=id;selLevel=t.level;
+  document.getElementById('sheetTitle').textContent='Edit Task';
+  document.getElementById('f-title').value=t.title;document.getElementById('f-desc').value=t.desc||'';
+  document.getElementById('f-contact-id').value=t.contactId||'';document.getElementById('f-contact-name').value=t.contactName||'';
+  document.getElementById('suggestBox').style.display='none';
+  document.getElementById('f-date').value=t.date||'';document.getElementById('f-time').value=t.time||'';
+  document.getElementById('f-cat').value=t.cat||'work';document.getElementById('f-recur').value=t.recur||'none';
+  document.getElementById('f-id').value=id;updLvBtns();
+  document.getElementById('taskSheet').style.display='block';
+}
+function closeSheet(id){document.getElementById(id).style.display='none'}
+function selLv(l){selLevel=l;updLvBtns()}
+function updLvBtns(){document.querySelectorAll('.lopt').forEach(b=>b.className='lopt'+(b.dataset.level===selLevel?' s-'+selLevel:''))}
+function saveTask(){
+  const title=document.getElementById('f-title').value.trim();if(!title){alert('Please enter a title.');return}
+  const base={title,desc:document.getElementById('f-desc').value.trim(),level:selLevel,cat:document.getElementById('f-cat').value,date:document.getElementById('f-date').value,time:document.getElementById('f-time').value,recur:document.getElementById('f-recur').value,contactId:document.getElementById('f-contact-id').value||null,contactName:document.getElementById('f-contact-name').value.trim()||null};
+  if(editId){const i=tasks.findIndex(x=>x.id===editId);if(i>=0)tasks[i]={...tasks[i],...base}}
+  else tasks.unshift({id:uid(),...base,done:false,created:Date.now(),ai:false});
+  save();renderAll();closeSheet('taskSheet');speak(`Task "${title}" ${editId?'updated':'saved'}.`);
+}
+
+// CONTACTS
+function avatarI(name){const p=(name||'?').trim().split(/\s+/);return p.length>=2?(p[0][0]+p[p.length-1][0]).toUpperCase():p[0].slice(0,2).toUpperCase()}
+function cstrip(t){
+  let c=null;if(t.contactId)c=contacts.find(x=>x.id===t.contactId);
+  if(!c&&t.contactName)c=contacts.find(x=>x.name&&x.name.toLowerCase()===t.contactName.toLowerCase());
+  if(!c&&t.contactName)c={id:null,name:t.contactName,phone:'',email:''};
+  if(!c)return'';
+  return`<div class="cstrip"><div class="cstrip-av">${avatarI(c.name)}</div><div class="cstrip-name">${esc(c.name)}</div><div class="cstrip-btns">${c.phone?`<a class="cstrip-btn call" href="tel:${esc(c.phone)}">📞</a>`:''} ${c.phone?`<a class="cstrip-btn sms" href="sms:${esc(c.phone)}">💬</a>`:''} ${c.email?`<a class="cstrip-btn mail" href="mailto:${esc(c.email)}?subject=${encodeURIComponent('Re: '+t.title)}">✉️</a>`:''}</div></div>`;
+}
+function renderContacts(search=''){
+  const q=(search||'').toLowerCase();
+  let list=contacts.filter(c=>!q||(c.name||'').toLowerCase().includes(q)||(c.phone||'').includes(q)||(c.email||'').toLowerCase().includes(q));
+  list=[...list].sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+  const el=document.getElementById('contactList');if(!el)return;
+  el.innerHTML=list.length?list.map(c=>`<div class="ct-card"><div class="ct-av">${avatarI(c.name)}</div><div class="ct-info"><div class="ct-name">${esc(c.name)}</div><div class="ct-det">${c.phone?esc(c.phone):''}${c.phone&&c.email?' · ':''}${c.email?esc(c.email):''}</div></div><div class="ct-acts">${c.phone?`<a class="ct-act call" href="tel:${esc(c.phone)}">📞</a>`:''} ${c.phone?`<a class="ct-act sms" href="sms:${esc(c.phone)}">💬</a>`:''} ${c.email?`<a class="ct-act mail" href="mailto:${esc(c.email)}">✉️</a>`:''} <button class="ct-act" onclick="openEditContact('${c.id}')" style="color:var(--medium)">✏️</button> <button class="ct-act del" onclick="deleteContact('${c.id}')">✕</button></div></div>`).join(''):
+    `<div class="empty"><div class="empty-icon">👥</div><div class="empty-title">No contacts yet</div><div class="empty-sub">Tap + Add Contact below</div></div>`;
+}
+function openAddContact(){document.getElementById('ctSheetTitle').textContent='New Contact';['ct-name','ct-phone','ct-email','ct-company'].forEach(id=>document.getElementById(id).value='');document.getElementById('ct-id').value='';document.getElementById('contactSheet').style.display='block'}
+function openEditContact(id){const c=contacts.find(x=>x.id===id);if(!c)return;document.getElementById('ctSheetTitle').textContent='Edit Contact';document.getElementById('ct-name').value=c.name||'';document.getElementById('ct-phone').value=c.phone||'';document.getElementById('ct-email').value=c.email||'';document.getElementById('ct-company').value=c.company||'';document.getElementById('ct-id').value=id;document.getElementById('contactSheet').style.display='block'}
+function saveContact(){const name=document.getElementById('ct-name').value.trim();if(!name){alert('Please enter a name.');return}const id=document.getElementById('ct-id').value||uid();const c={id,name,phone:document.getElementById('ct-phone').value.trim(),email:document.getElementById('ct-email').value.trim(),company:document.getElementById('ct-company').value.trim()};const i=contacts.findIndex(x=>x.id===id);if(i>=0)contacts[i]=c;else contacts.push(c);saveContacts();renderContacts(document.getElementById('ctSearch')?.value||'');closeSheet('contactSheet');showAlert('✅ Contact saved: '+name,2000)}
+function deleteContact(id){const c=contacts.find(x=>x.id===id);if(!c||!confirm('Delete "'+c.name+'"?'))return;contacts=contacts.filter(x=>x.id!==id);tasks.forEach(t=>{if(t.contactId===id){t.contactId=null;t.contactName=null}});save();saveContacts();renderContacts();renderAll()}
+function filterSuggest(q){
+  const box=document.getElementById('suggestBox');
+  if(!q){box.style.display='none';document.getElementById('f-contact-id').value='';return}
+  const m=contacts.filter(c=>(c.name||'').toLowerCase().includes(q.toLowerCase())).slice(0,6);
+  if(!m.length){box.style.display='none';return}
+  box.innerHTML=m.map(c=>`<div class="sug-item" onclick="selContact('${c.id}','${esc(c.name)}')"><div class="sug-av">${avatarI(c.name)}</div><div><div class="sug-name">${esc(c.name)}</div><div class="sug-det">${c.phone||c.email||''}</div></div></div>`).join('');
+  box.style.display='block';
+}
+function selContact(id,name){document.getElementById('f-contact-id').value=id;document.getElementById('f-contact-name').value=name.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');document.getElementById('suggestBox').style.display='none'}
+function openContactPicker(){
+  const box=document.getElementById('suggestBox');
+  if(!contacts.length){showAlert('No contacts yet. Add in Contacts tab.',3000);return}
+  box.innerHTML=contacts.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'')).map(c=>`<div class="sug-item" onclick="selContact('${c.id}','${esc(c.name)}')"><div class="sug-av">${avatarI(c.name)}</div><div><div class="sug-name">${esc(c.name)}</div><div class="sug-det">${c.phone||c.email||''}</div></div></div>`).join('');
+  box.style.display='block';
+}
+
+// VOICE
+function resetVO(){setMicState('idle');document.getElementById('tbox').classList.remove('show');document.getElementById('tFinal').textContent='';document.getElementById('tInterim').textContent='';document.getElementById('aiPanel').classList.remove('show');document.getElementById('voiceTips').style.display='block';document.getElementById('liveDot').style.display='none';cvs.classList.remove('show');finalTxt='';interimTxt='';aiDraft=null}
+function setMicState(s){
+  const ring=document.getElementById('micRing'),hint=document.getElementById('micHint'),icon=document.getElementById('micIcon');
+  ring.className='mic-ring '+s;hint.className='mic-hint '+s;
+  const m={idle:{i:'🎙',h:tr('tapRec')},listening:{i:'⏹',h:tr('listening')},analysing:{i:'✦',h:tr('analysing')},done:{i:'✓',h:tr('done')}};
+  icon.textContent=m[s].i;hint.textContent=m[s].h;
+}
+async function startWave(){try{if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')await audioCtx.resume();micStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});const src=audioCtx.createMediaStreamSource(micStream);analyser=audioCtx.createAnalyser();analyser.fftSize=256;src.connect(analyser);cvs.classList.add('show');drawWave()}catch(e){}}
+function stopWave(){if(rafId){cancelAnimationFrame(rafId);rafId=null}if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}cvs.classList.remove('show')}
+function drawWave(){rafId=requestAnimationFrame(drawWave);const W=cvs.offsetWidth||300,H=50;cvs.width=W;cvs.height=H;const data=new Uint8Array(analyser.frequencyBinCount);analyser.getByteTimeDomainData(data);c2.clearRect(0,0,W,H);c2.lineWidth=2.5;const g=c2.createLinearGradient(0,0,W,0);g.addColorStop(0,'#f43f5e');g.addColorStop(.5,'#818cf8');g.addColorStop(1,'#38bdf8');c2.strokeStyle=g;c2.beginPath();const sl=W/data.length;let x=0;for(let i=0;i<data.length;i++){const v=data[i]/128-1,y=v*(H/2.5)+(H/2);i===0?c2.moveTo(x,y):c2.lineTo(x,y);x+=sl}c2.stroke()}
+function setupSR(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){document.getElementById('micHint').textContent='⚠️ Use Chrome/Safari';return}recognition=new SR();recognition.continuous=false;recognition.interimResults=true;recognition.onresult=e=>{finalTxt='';interimTxt='';for(const r of e.results){if(r.isFinal)finalTxt+=r[0].transcript+' ';else interimTxt+=r[0].transcript}document.getElementById('tFinal').textContent=finalTxt;document.getElementById('tInterim').textContent=interimTxt;document.getElementById('tbox').classList.add('show')};recognition.onend=()=>{isListening=false;stopWave();document.getElementById('liveDot').style.display='none';document.getElementById('tboxLabel').textContent='You said';const txt=(finalTxt||interimTxt).trim();if(txt){setMicState('analysing');analyseWithAI(txt)}else setMicState('idle')};recognition.onerror=e=>{isListening=false;stopWave();setMicState('idle')}}
+function toggleVoice(){if(!recognition){alert('Use Chrome or Safari.');return}if(isListening){try{recognition.stop()}catch(e){}return}finalTxt='';interimTxt='';document.getElementById('tFinal').textContent='';document.getElementById('tInterim').textContent='';document.getElementById('aiPanel').classList.remove('show');document.getElementById('voiceTips').style.display='none';document.getElementById('tbox').classList.add('show');document.getElementById('liveDot').style.display='block';document.getElementById('tboxLabel').textContent='Live transcript';recognition.lang=curLang;try{recognition.start();isListening=true;setMicState('listening');startWave()}catch(e){setMicState('idle')}}
+function useTip(el){const txt=el.querySelector('em').textContent.replace(/[""]/g,'').trim();document.getElementById('voiceTips').style.display='none';document.getElementById('tbox').classList.add('show');document.getElementById('tFinal').textContent=txt;document.getElementById('tboxLabel').textContent='Example';setMicState('analysing');analyseWithAI(txt)}
+function retryVoice(){document.getElementById('aiPanel').classList.remove('show');document.getElementById('tbox').classList.remove('show');document.getElementById('voiceTips').style.display='block';setMicState('idle');finalTxt='';aiDraft=null}
+
+async function analyseWithAI(transcript){
+  const today=new Date(),iso=today.toISOString().split('T')[0],dow=today.getDay();
+  const zh=curLang.startsWith('zh');
+  const friendly=today.toLocaleDateString('en-AU',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  const pEn=`Today is ${friendly} (${iso}, weekday ${dow} 0=Sun).\nUser voice task: "${transcript}"\nReturn ONLY valid JSON:\n{"title":"action verb title max 65 chars","description":"extra or empty","category":"work|personal|client|health|finance|other","priority":"urgent|high|medium|low","date":"YYYY-MM-DD or empty","time":"HH:MM 24hr or empty","recurrence":"none|daily|weekly|monthly","confidence":0-100,"reasoning":"one sentence"}\nurgent=today/tomorrow/ASAP; high=this week/important/meeting; medium=2 weeks; low=sometime\ntoday→${iso}, tomorrow→+1d, next week→+7d; 3pm→15:00, morning→09:00, afternoon→14:00, evening→18:00`;
+  const pZh=`今天是${iso}（星期${['日','一','二','三','四','五','六'][dow]}）。\n用户语音："${transcript}"\n只返回JSON：\n{"title":"最多30字标题","description":"额外细节或空","category":"work|personal|client|health|finance|other","priority":"urgent|high|medium|low","date":"YYYY-MM-DD或空","time":"HH:MM或空","recurrence":"none|daily|weekly|monthly","confidence":0-100,"reasoning":"一句中文"}\nurgent=今天/明天/紧急；high=本周/重要/会议；medium=两周内；low=随时\n今天→${iso}，明天→+1天，下周→+7天；下午三点→15:00，上午→09:00，中午→12:00`;
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:600,messages:[{role:'user',content:zh?pZh:pEn}]})});
+    if(!res.ok)throw new Error('API '+res.status);
+    const d=await res.json();let raw=(d.content.find(b=>b.type==='text')?.text||'').trim();
+    raw=raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1);showAiResult(JSON.parse(raw));
+  }catch(err){showAiResult(basicParse(transcript))}
+}
+function basicParse(text){
+  const l=text.toLowerCase(),zh=curLang.startsWith('zh');let priority='medium';
+  if(zh){if(/紧急|立刻|马上|非常急/.test(text))priority='urgent';else if(/重要|必须|会议|客户|今天|明天/.test(text))priority='high';else if(/随时|不急|以后/.test(text))priority='low';}
+  else{if(/urgent|asap|critical|emergency/.test(l))priority='urgent';else if(/important|must|meeting|today|tomorrow/.test(l))priority='high';else if(/sometime|whenever|no rush/.test(l))priority='low';}
+  let date='',time='';const n=new Date();
+  if(zh){if(/今天/.test(text))date=n.toISOString().split('T')[0];else if(/明天/.test(text)){const d=new Date(n);d.setDate(d.getDate()+1);date=d.toISOString().split('T')[0]}else if(/下周/.test(text)){const d=new Date(n);d.setDate(d.getDate()+7);date=d.toISOString().split('T')[0]};const zhT=text.match(/([上下]午|早上|中午|晚上)?(\d{1,2})点(半|(\d{1,2})分)?/);if(zhT){let h=parseInt(zhT[2]);const ap=zhT[1]||'';if(/下午|晚上/.test(ap)&&h<12)h+=12;if(!zhT[1]&&h<7)h+=12;const m=zhT[3]==='半'?30:parseInt(zhT[4])||0;time=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`}}
+  else{if(/tomorrow/.test(l)){const d=new Date(n);d.setDate(d.getDate()+1);date=d.toISOString().split('T')[0]}else if(/today/.test(l))date=n.toISOString().split('T')[0];const tm=l.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)/);if(tm){let h=parseInt(tm[1]);const m=tm[2]||'00';if(tm[3]==='pm'&&h<12)h+=12;time=`${String(h).padStart(2,'0')}:${m}`}}
+  let cat='work';if(zh){if(/医生|健身|药/.test(text))cat='health';else if(/账单|税|报销/.test(text))cat='finance';else if(/客户/.test(text))cat='client';}else{if(/doctor|gym|medical/.test(l))cat='health';else if(/invoice|bill|tax/.test(l))cat='finance';else if(/client|customer/.test(l))cat='client';}
+  return{title:text.slice(0,65).trim(),description:'',category:cat,priority,date,time,recurrence:'none',confidence:52,reasoning:zh?'关键词分析':'Keyword fallback'};
+}
+function showAiResult(p){
+  aiDraft=p;setMicState('done');
+  const conf=Math.min(100,Math.max(0,p.confidence||70));
+  document.getElementById('cfill').style.width=conf+'%';document.getElementById('aiConf').textContent=conf+tr('confLabel');
+  const ar=document.getElementById('aiReason');if(p.reasoning){ar.textContent='💡 '+p.reasoning;ar.style.display='block'}else ar.style.display='none';
+  const cats=['work','personal','client','health','finance','other'],recurs=['none','daily','weekly','monthly'],lvls=['urgent','high','medium','low'];
+  document.getElementById('aiFields').innerHTML=`
+    <div class="aif"><span class="aifk">${tr('fTitle')}</span><input class="ai-inp" id="ai-title" value="${esc(p.title||'')}"></div>
+    <div class="aif"><span class="aifk">${tr('fPriority')}</span><div class="lvrow">${lvls.map(l=>`<button class="lvb${p.priority===l?' s-'+l:''}" id="alv-${l}" onclick="setAiLv('${l}')">${tlvl(l)}</button>`).join('')}</div></div>
+    <div class="aif"><span class="aifk">${tr('fCategory')}</span><select class="ai-inp" id="ai-cat" style="padding:5px 8px">${cats.map(c=>`<option value="${c}"${p.category===c?' selected':''}>${tcat(c)}</option>`).join('')}</select></div>
+    <div class="aif"><span class="aifk">${tr('fDate')}</span><input class="ai-inp" id="ai-date" type="date" value="${p.date||''}"></div>
+    <div class="aif"><span class="aifk">${tr('fTime')}</span><input class="ai-inp" id="ai-time" type="time" value="${p.time||''}"></div>
+    <div class="aif"><span class="aifk">${tr('fRepeat')}</span><select class="ai-inp" id="ai-recur" style="padding:5px 8px">${recurs.map(r=>`<option value="${r}"${p.recurrence===r?' selected':''}>${trecur(r)}</option>`).join('')}</select></div>
+    <div class="aif" style="border-bottom:none"><span class="aifk">${tr('fNotes')}</span><input class="ai-inp" id="ai-desc" value="${esc(p.description||'')}"></div>`;
+  document.querySelector('.confirm-btn').textContent=tr('save');document.querySelector('.retry-btn').textContent=tr('retry');
+  document.getElementById('aiPanel').classList.add('show');document.getElementById('voiceTips').style.display='none';
+  speak(tr('analysedMsg',p.title,tlvl(p.priority),p.date));
+}
+function setAiLv(l){if(aiDraft)aiDraft.priority=l;document.querySelectorAll('[id^="alv-"]').forEach(b=>{const lv=b.id.replace('alv-','');b.className='lvb'+(lv===l?' s-'+lv:'')})}
+function confirmAi(){
+  const title=document.getElementById('ai-title').value.trim();if(!title){alert(curLang.startsWith('zh')?'请输入标题':'Please enter a title');return}
+  const t={id:uid(),title,desc:document.getElementById('ai-desc').value.trim(),level:aiDraft?.priority||'medium',cat:document.getElementById('ai-cat').value,date:document.getElementById('ai-date').value,time:document.getElementById('ai-time').value,recur:document.getElementById('ai-recur').value,done:false,created:Date.now(),ai:true,transcript:(finalTxt||interimTxt).trim()};
+  tasks.unshift(t);save();renderAll();speak(tr('savedMsg',title,tlvl(t.level)));showAlert('✅ '+(curLang.startsWith('zh')?'已保存：':'Saved: ')+title,3000);closeVO();
+}
+
+function speak(text){try{if(!window.speechSynthesis)return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=settings.rate||1;u.pitch=settings.pitch||1;u.lang=curLang;window.speechSynthesis.speak(u)}catch(e){}}
+function broadcastAll(){const p=tasks.filter(t=>!t.done);if(!p.length){speak(curLang.startsWith('zh')?'没有待办任务':'No pending tasks');return}const urg=p.filter(t=>t.level==='urgent').length;speak(tr('broadcastMsg',p.length,urg));logAlert('📢 Broadcast: '+p.length+' tasks')}
+function startScheduler(){checkAlerts();setInterval(checkAlerts,60000)}
+function checkAlerts(){
+  const now=new Date(),hhmm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  if(settings.morningOn!==false&&hhmm===settings.morning){const p=tasks.filter(t=>!t.done),u=p.filter(t=>t.level==='urgent').length;speak(tr('morningMsg',p.length,u));showAlert('🌅 Morning: '+p.length+' pending',5000);logAlert('🌅 Morning '+hhmm)}
+  if(settings.eveningOn!==false&&hhmm===settings.evening){const d=tasks.filter(t=>t.done).length,pn=tasks.filter(t=>!t.done).length;speak(tr('eveningMsg',d,pn));showAlert('🌆 Evening: '+d+' done',5000);logAlert('🌆 Evening '+hhmm)}
+  tasks.filter(t=>!t.done&&t.date&&t.time).forEach(t=>{const diff=new Date(t.date+'T'+t.time)-now,mins=Math.round(diff/60000);if(settings.alert2!==false&&mins>0&&mins<=120&&mins%30===0){speak(tr('alertMsg',t.title,mins));showAlert(`⏰ "${t.title}" in ${mins}min`,6000);logAlert(`⏰ ${t.title} in ${mins}min`)}if(settings.alert24!==false&&mins>120&&mins<=1440&&mins%60===0){speak(tr('reminderMsg',t.title,Math.round(mins/60)));logAlert(`🔔 ${t.title}`)}if(diff<0&&diff>-120000){speak(tr('overdueMsg',t.title,t.time));showAlert(`🚨 OVERDUE: "${t.title}"`,8000);logAlert(`🚨 ${t.title}`)}});
+}
+function logAlert(msg){alertLog.unshift(new Date().toLocaleTimeString()+' — '+msg);if(alertLog.length>20)alertLog.pop();if(curPage==='alerts')renderAlertsTab()}
+function renderAlertsTab(){
+  const p=tasks.filter(t=>!t.done&&t.date);
+  document.getElementById('scheduledAlerts').innerHTML=p.length?p.map(t=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px;min-height:44px"><span>${esc(t.title)}</span><span class="badge ${t.level}">${t.date}${t.time?' '+t.time:''}</span></div>`).join(''):'<div style="font-size:13px;color:var(--muted);padding:12px 0">No scheduled tasks.</div>';
+  document.getElementById('alertLog').innerHTML=alertLog.length?alertLog.map(l=>`<div style="min-height:32px;display:flex;align-items:center">${l}</div>`).join(''):'No alerts yet.';
+}
+function showAlert(msg,dur=4000){const b=document.getElementById('alertBanner');document.getElementById('alertText').textContent=msg;b.classList.add('show');setTimeout(()=>b.classList.remove('show'),dur)}
+
+// DRAG
+let dragId=null,dragGhost=null,dragOverId=null,dragScrollRaf=null;
+let dragOffX=0,dragOffY=0,dragStarted=false,dragStartClientY=0;
+function dragStart(e,id){if(e.button!==undefined&&e.button!==0)return;e.preventDefault();e.stopPropagation();dragId=id;dragStarted=false;dragStartClientY=e.clientY;dragOverId=null;const card=document.getElementById('card-'+id);if(!card)return;const rect=card.getBoundingClientRect();dragOffX=e.clientX-rect.left;dragOffY=e.clientY-rect.top;try{e.target.setPointerCapture(e.pointerId)}catch(_){}dragGhost=card.cloneNode(true);dragGhost.className='tc '+(card.classList[1]||'')+' drag-ghost';dragGhost.style.width=rect.width+'px';dragGhost.style.opacity='0';document.body.appendChild(dragGhost);moveGhost(e.clientX,e.clientY);document.addEventListener('pointermove',onDragMove,{passive:false});document.addEventListener('pointerup',onDragEnd,{once:true});document.addEventListener('pointercancel',onDragEnd,{once:true})}
+function onDragMove(e){if(!dragId)return;e.preventDefault();const cx=e.clientX,cy=e.clientY;if(!dragStarted){if(Math.abs(cy-dragStartClientY)<8)return;dragStarted=true;dragGhost.style.opacity='1';const card=document.getElementById('card-'+dragId);if(card)card.classList.add('dragging');try{if(navigator.vibrate)navigator.vibrate(35)}catch(_){}}moveGhost(cx,cy);updateDT(cy);sScroll(cy)}
+function moveGhost(cx,cy){if(dragGhost){dragGhost.style.left=(cx-dragOffX)+'px';dragGhost.style.top=(cy-dragOffY)+'px'}}
+function updateDT(cy){let bestId=null,bestDist=Infinity;document.querySelectorAll('.tc[data-id]').forEach(card=>{if(card.dataset.id===dragId||card.classList.contains('drag-ghost'))return;card.classList.remove('drag-over');const r=card.getBoundingClientRect(),mid=r.top+r.height/2,dist=Math.abs(cy-mid);if(dist<bestDist){bestDist=dist;bestId=card.dataset.id}});dragOverId=bestId;if(bestId){const t=document.querySelector('.tc[data-id="'+bestId+'"]');if(t)t.classList.add('drag-over')}}
+function sScroll(cy){cancelAnimationFrame(dragScrollRaf);const zone=80,max=12;let spd=0;if(cy<zone)spd=-max*((zone-cy)/zone);else if(cy>window.innerHeight-zone)spd=max*((cy-(window.innerHeight-zone))/zone);if(spd)dragScrollRaf=requestAnimationFrame(()=>window.scrollBy({top:spd,behavior:'instant'}))}
+function onDragEnd(){cancelAnimationFrame(dragScrollRaf);document.removeEventListener('pointermove',onDragMove);if(dragGhost){dragGhost.remove();dragGhost=null}document.querySelectorAll('.tc').forEach(c=>c.classList.remove('dragging','drag-over'));if(dragStarted&&dragId&&dragOverId&&dragId!==dragOverId){const domOrder=[...document.querySelectorAll('.tc[data-id]')].map(c=>c.dataset.id);const fromDom=domOrder.indexOf(dragId),toDom=domOrder.indexOf(dragOverId);const fromIdx=tasks.findIndex(t=>t.id===dragId),toIdx=tasks.findIndex(t=>t.id===dragOverId);if(fromIdx!==-1&&toIdx!==-1){const[moved]=tasks.splice(fromIdx,1);const newTo=tasks.findIndex(t=>t.id===dragOverId);tasks.splice(fromDom<toDom?newTo+1:newTo,0,moved);save();renderAll();try{if(navigator.vibrate)navigator.vibrate([15,8,25])}catch(_){}}}dragId=null;dragOverId=null;dragStarted=false}
+
+
+// ── SUMMARY OVERLAY ──
+let sumRecognition=null,sumListening=false,sumFinalTxt='',sumSummaryText='';
+
+function openSummaryOverlay(){
+  document.getElementById('summaryOverlay').classList.add('open');
+  resetSummary();
+  setupSumSR();
+}
+function closeSummaryOverlay(){
+  document.getElementById('summaryOverlay').classList.remove('open');
+  if(sumListening)try{sumRecognition.stop()}catch(e){}
+}
+function resetSummary(){
+  document.getElementById('sumResult').style.display='none';
+  document.getElementById('sumLoading').style.display='none';
+  document.getElementById('sumTransBox').classList.remove('show');
+  document.getElementById('sumTransFinal').textContent='';
+  document.getElementById('sumTransInterim').textContent='';
+  document.getElementById('sumPrompts').style.display='block';
+  setSumState('idle');sumFinalTxt='';
+}
+function setSumState(s){
+  const ring=document.getElementById('sumRing'),hint=document.getElementById('sumHint'),icon=document.getElementById('sumIcon');
+  ring.className='mic-ring '+s;hint.className='mic-hint '+s;
+  const m={idle:{i:'🎙',h:'Tap mic or tap a prompt below'},listening:{i:'⏹',h:'Listening… tap to stop'},analysing:{i:'✦',h:'AI summarising…'},done:{i:'✓',h:'Summary ready'}};
+  icon.textContent=m[s]?.i||'🎙';hint.textContent=m[s]?.h||'';
+}
+function setupSumSR(){
+  if(sumRecognition)return;
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR)return;
+  sumRecognition=new SR();sumRecognition.continuous=false;sumRecognition.interimResults=true;sumRecognition.lang=curLang;
+  sumRecognition.onresult=e=>{
+    sumFinalTxt='';let interim='';
+    for(const r of e.results){if(r.isFinal)sumFinalTxt+=r[0].transcript+' ';else interim+=r[0].transcript}
+    document.getElementById('sumTransBox').classList.add('show');
+    document.getElementById('sumTransFinal').textContent=sumFinalTxt;
+    document.getElementById('sumTransInterim').textContent=interim;
+  };
+  sumRecognition.onend=()=>{
+    sumListening=false;document.getElementById('sumDot').style.display='none';
+    const txt=(sumFinalTxt||'').trim();
+    if(txt)runSummaryAI(txt);else setSumState('idle');
+  };
+  sumRecognition.onerror=()=>{sumListening=false;setSumState('idle')};
+}
+function toggleSumVoice(){
+  if(!sumRecognition){setupSumSR();if(!sumRecognition){alert('Use Chrome or Safari.');return}}
+  if(sumListening){try{sumRecognition.stop()}catch(e){}return}
+  sumFinalTxt='';
+  document.getElementById('sumTransFinal').textContent='';document.getElementById('sumTransInterim').textContent='';
+  document.getElementById('sumTransBox').classList.add('show');
+  document.getElementById('sumDot').style.display='block';
+  document.getElementById('sumPrompts').style.display='none';
+  document.getElementById('sumResult').style.display='none';
+  sumRecognition.lang=curLang;
+  try{sumRecognition.start();sumListening=true;setSumState('listening')}catch(e){setSumState('idle')}
+}
+function runSummaryPrompt(el){
+  const txt=el.querySelector('em').textContent.replace(/[""]/g,'').trim();
+  document.getElementById('sumTransBox').classList.add('show');
+  document.getElementById('sumTransFinal').textContent=txt;
+  document.getElementById('sumPrompts').style.display='none';
+  runSummaryAI(txt);
+}
+
+async function runSummaryAI(instruction){
+  setSumState('analysing');
+  document.getElementById('sumLoading').style.display='block';
+  document.getElementById('sumResult').style.display='none';
+
+  const td=todayStr();
+  const todayTasks=tasks.filter(t=>t.date===td&&!t.done);
+  const allPending=tasks.filter(t=>!t.done);
+  const done=tasks.filter(t=>t.done&&t.date===td);
+  const overdue=allPending.filter(t=>t.date&&t.date<td);
+
+  const taskData=`TODAY'S TASKS (${todayTasks.length} total):
+${todayTasks.map(t=>`- [${t.level.toUpperCase()}] ${t.title}${t.time?' at '+t.time:''}${t.cat?' ('+t.cat+')':''}`).join('
+')||'(none)'}
+
+ALL PENDING (${allPending.length} total):
+${allPending.map(t=>`- [${t.level.toUpperCase()}] ${t.title} | Due: ${t.date||'no date'}${t.time?' '+t.time:''}${t.cat?' | '+t.cat:''}`).join('
+')||'(none)'}
+
+COMPLETED TODAY (${done.length}):
+${done.map(t=>`- ${t.title}`).join('
+')||'(none)'}
+
+OVERDUE (${overdue.length}):
+${overdue.map(t=>`- [${t.level.toUpperCase()}] ${t.title} | Was due: ${t.date}`).join('
+')||'(none)'}`;
+
+  const zh=curLang.startsWith('zh');
+  const prompt=`You are a helpful task assistant. The user has spoken this instruction: "${instruction}"
+
+Here is their current task data:
+${taskData}
+
+Today is ${td}.
+
+Please respond naturally and helpfully to their instruction. ${zh?'Reply in Chinese (中文).':'Reply in English.'}
+Keep the summary concise but useful — focus on what matters most. Use plain text, no markdown. Max 120 words.`;
+
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:300,messages:[{role:'user',content:prompt}]})});
+    if(!res.ok)throw new Error('API '+res.status);
+    const d=await res.json();
+    sumSummaryText=(d.content.find(b=>b.type==='text')?.text||'').trim();
+    document.getElementById('sumText').textContent=sumSummaryText;
+    document.getElementById('sumLoading').style.display='none';
+    document.getElementById('sumResult').style.display='block';
+    setSumState('done');
+    speak(sumSummaryText);
+  }catch(err){
+    const fallback=zh?buildFallbackZh(todayTasks,allPending,overdue):buildFallbackEn(todayTasks,allPending,overdue);
+    sumSummaryText=fallback;
+    document.getElementById('sumText').textContent=fallback;
+    document.getElementById('sumLoading').style.display='none';
+    document.getElementById('sumResult').style.display='block';
+    setSumState('done');speak(fallback);
+  }
+}
+
+function buildFallbackEn(td,all,ov){
+  if(!all.length)return'You have no pending tasks. Well done!';
+  const urg=all.filter(t=>t.level==='urgent');
+  let s=`You have ${td.length} task${td.length!==1?'s':''} due today`;
+  if(ov.length)s+=`, ${ov.length} overdue`;
+  s+='. ';
+  if(urg.length)s+=`Urgent: ${urg.map(t=>t.title).join(', ')}. `;
+  if(td.length)s+=`Today: ${td.map(t=>t.title+(t.time?' at '+t.time:'')).join('; ')}.`;
+  return s;
+}
+function buildFallbackZh(td,all,ov){
+  if(!all.length)return'您今天没有待办任务，做得很好！';
+  const urg=all.filter(t=>t.level==='urgent');
+  let s=`今天有${td.length}个任务`;
+  if(ov.length)s+=`，${ov.length}个已超时`;
+  s+='。';
+  if(urg.length)s+=`紧急任务：${urg.map(t=>t.title).join('、')}。`;
+  if(td.length)s+=`今日任务：${td.map(t=>t.title+(t.time?' '+t.time+'':'')).join('、')}。`;
+  return s;
+}
+function readSummaryAloud(){if(sumSummaryText)speak(sumSummaryText)}
+
+
+
+// ════════════════════════════════════════
+// VOICE CONTROL ENGINE
+// ════════════════════════════════════════
+let vcRecognition=null,vcListening=false,vcFinalTxt='',vcPendingAction=null;
+
+function openVC(){
+  document.getElementById('vcOverlay').classList.add('open');
+  document.getElementById('vcDot').style.display='block';
+  resetVC();
+  setupVCRecognition();
+  // update tips language
+  const zh=curLang.startsWith('zh');
+  document.getElementById('vcTipsEn').style.display=zh?'none':'block';
+  document.getElementById('vcTipsZh').style.display=zh?'block':'none';
+}
+function closeVC(){
+  document.getElementById('vcOverlay').classList.remove('open');
+  document.getElementById('vcDot').style.display='none';
+  if(vcListening)try{vcRecognition.stop()}catch(e){}
+  setVCState('idle');
+}
+function resetVC(){
+  document.getElementById('vcResult').style.display='none';
+  document.getElementById('vcLoading').style.display='none';
+  document.getElementById('vcError').style.display='none';
+  document.getElementById('vcTransBox').classList.remove('show');
+  document.getElementById('vcFinal').textContent='';
+  document.getElementById('vcInterim').textContent='';
+  document.getElementById('vcGuide').style.display='block';
+  setVCState('idle');
+  vcFinalTxt='';vcPendingAction=null;
+}
+function setVCState(s){
+  const ring=document.getElementById('vcRing'),hint=document.getElementById('vcHint'),icon=document.getElementById('vcIcon');
+  ring.className='mic-ring '+(s==='vcactive'?'vcactive':s);
+  hint.className='mic-hint '+(s==='done'?'done':s==='vcactive'?'listening':s);
+  const states={idle:{i:'🎤',h:'Tap to speak a command'},vcactive:{i:'⏹',h:'Listening… tap to stop'},analysing:{i:'✦',h:'Understanding command…'},done:{i:'✓',h:'Command ready — confirm or say again'}};
+  const st=states[s]||states.idle;
+  icon.textContent=st.i;hint.textContent=st.h;
+  document.getElementById('vcDotLive').style.display=s==='vcactive'?'block':'none';
+}
+function setupVCRecognition(){
+  if(vcRecognition)return;
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){document.getElementById('vcHint').textContent='⚠️ Use Chrome or Safari';return}
+  vcRecognition=new SR();vcRecognition.continuous=false;vcRecognition.interimResults=true;vcRecognition.lang=curLang;
+  vcRecognition.onresult=e=>{
+    vcFinalTxt='';let interim='';
+    for(const r of e.results){if(r.isFinal)vcFinalTxt+=r[0].transcript+' ';else interim+=r[0].transcript}
+    document.getElementById('vcTransBox').classList.add('show');
+    document.getElementById('vcFinal').textContent=vcFinalTxt;
+    document.getElementById('vcInterim').textContent=interim;
+  };
+  vcRecognition.onend=()=>{
+    vcListening=false;
+    const txt=(vcFinalTxt||'').trim();
+    if(txt){setVCState('analysing');parseVCCommand(txt)}else setVCState('idle');
+  };
+  vcRecognition.onerror=e=>{vcListening=false;setVCState('idle');document.getElementById('vcHint').textContent='Error: '+e.error+'. Try again.'};
+}
+function toggleVC(){
+  if(!vcRecognition){setupVCRecognition();if(!vcRecognition){alert('Use Chrome or Safari.');return}}
+  if(vcListening){try{vcRecognition.stop()}catch(e){}return}
+  vcFinalTxt='';
+  document.getElementById('vcFinal').textContent='';document.getElementById('vcInterim').textContent='';
+  document.getElementById('vcTransBox').classList.add('show');
+  document.getElementById('vcResult').style.display='none';
+  document.getElementById('vcError').style.display='none';
+  document.getElementById('vcLoading').style.display='none';
+  document.getElementById('vcGuide').style.display='none';
+  vcRecognition.lang=curLang;
+  try{vcRecognition.start();vcListening=true;setVCState('vcactive')}catch(e){setVCState('idle')}
+}
+function runVCTip(el){
+  const txt=el.querySelector('em').textContent.replace(/[""]/g,'').trim();
+  document.getElementById('vcTransBox').classList.add('show');
+  document.getElementById('vcFinal').textContent=txt;
+  document.getElementById('vcGuide').style.display='none';
+  document.getElementById('vcResult').style.display='none';
+  document.getElementById('vcError').style.display='none';
+  setVCState('analysing');parseVCCommand(txt);
+}
+
+// ── AI COMMAND PARSER ──
+async function parseVCCommand(cmd){
+  document.getElementById('vcLoading').style.display='block';
+  document.getElementById('vcResult').style.display='none';
+  document.getElementById('vcError').style.display='none';
+
+  const zh=curLang.startsWith('zh');
+  const iso=new Date().toISOString().split('T')[0];
+  const dow=new Date().getDay();
+  const taskList=tasks.map((t,i)=>`${i}. [${t.level}] "${t.title}" | date:${t.date||'none'} | done:${t.done} | id:${t.id}`).join('\n');
+  const contactList=contacts.map((c,i)=>`${i}. "${c.name}" | phone:${c.phone||'none'} | email:${c.email||'none'} | id:${c.id}`).join('\n');
+
+  const systemPrompt=`You are a voice command parser for a task manager app called Nagging.
+Today is ${iso} (weekday ${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][dow]}).
+
+Current tasks:
+${taskList||'(none)'}
+
+Contacts:
+${contactList||'(none)'}
+
+The user spoke a voice command${zh?' in Chinese':' in English'}: "${cmd}"
+
+Parse it and return ONLY valid JSON (no markdown, no explanation) with this structure:
+{
+  "action": one of: "navigate"|"addTask"|"completeTask"|"restoreTask"|"deleteTask"|"filterTasks"|"moveTaskUp"|"speakTask"|"readAllTasks"|"broadcast"|"openSummary"|"openVoiceInput"|"addContact"|"callContact"|"emailContact"|"smsContact"|"setSetting"|"unknown",
+  "label": "Short human-readable label of what will happen (${zh?'in Chinese':'in English'})",
+  "description": "One sentence confirming what this does (${zh?'in Chinese':'in English'})",
+  "params": {
+    // For navigate: { "page": "tasks"|"today"|"contacts"|"alerts"|"settings" }
+    // For addTask: { "title": "...", "level": "urgent|high|medium|low", "date": "YYYY-MM-DD or empty", "time": "HH:MM or empty", "cat": "work|personal|client|health|finance|other", "recur": "none|daily|weekly|monthly", "desc": "" }
+    // For completeTask/restoreTask/deleteTask/moveTaskUp/speakTask: { "taskId": "exact id from list", "taskTitle": "matched task title" }
+    // For filterTasks: { "filter": "all"|"urgent"|"high"|"medium"|"low"|"done" }
+    // For readAllTasks: { "filter": "all"|"urgent"|"high"|"medium"|"low"|"today" }
+    // For addContact: { "name": "...", "phone": "...", "email": "...", "company": "" }
+    // For callContact/emailContact/smsContact: { "contactId": "exact id", "contactName": "..." }
+    // For setSetting: { "key": "morning|evening|rate|pitch", "value": "..." }
+    // For unknown: { "suggestion": "what command might work instead" }
+  }
+}
+
+MATCHING RULES:
+- For task operations: match by title similarity (substring, fuzzy). If multiple match, pick the best one.
+- For navigation: map synonyms — "home"/"tasks list" → tasks, "today"/"today's" → today, "contacts"/"people" → contacts, "alerts"/"notifications" → alerts, "settings"/"preferences" → settings
+- For filter: "show urgent" → filter urgent, "show all" → filter all, "completed" → filter done
+- For readAllTasks: read out matching tasks using TTS
+- If command is ambiguous or unknown, return action "unknown" with a helpful suggestion`;
+
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:500,messages:[{role:'user',content:systemPrompt}]})
+    });
+    if(!res.ok)throw new Error('API '+res.status);
+    const d=await res.json();
+    let raw=(d.content.find(b=>b.type==='text')?.text||'').trim();
+    raw=raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1);
+    const parsed=JSON.parse(raw);
+    showVCResult(parsed);
+  }catch(err){
+    // Fallback: rule-based parsing
+    const fallback=vcFallbackParse(cmd);
+    if(fallback)showVCResult(fallback);
+    else showVCError(zh?'无法理解命令，请重试。':'Could not understand command. Please try again.');
+  }
+}
+
+function vcFallbackParse(cmd){
+  const l=cmd.toLowerCase(),zh=curLang.startsWith('zh');
+  // Navigation
+  if(/go to|open|switch|navigate|前往|打开|切换/.test(l)){
+    if(/today|今天/.test(l))return{action:'navigate',label:zh?'前往今日':'Go to Today',description:zh?'切换到今日任务页面':'Switch to Today page',params:{page:'today'}};
+    if(/contact|联系人/.test(l))return{action:'navigate',label:zh?'前往联系人':'Go to Contacts',description:zh?'切换到联系人页面':'Switch to Contacts page',params:{page:'contacts'}};
+    if(/setting|设置/.test(l))return{action:'navigate',label:zh?'前往设置':'Go to Settings',description:zh?'切换到设置页面':'Switch to Settings page',params:{page:'settings'}};
+    if(/alert|通知|提醒/.test(l))return{action:'navigate',label:zh?'前往提醒':'Go to Alerts',description:zh?'切换到提醒页面':'Switch to Alerts page',params:{page:'alerts'}};
+    return{action:'navigate',label:zh?'前往任务':'Go to Tasks',description:zh?'切换到任务列表':'Switch to Tasks page',params:{page:'tasks'}};
+  }
+  // Filter
+  if(/show|filter|display|只显示|筛选/.test(l)){
+    if(/urgent|紧急/.test(l))return{action:'filterTasks',label:zh?'筛选紧急任务':'Filter Urgent',description:zh?'只显示紧急任务':'Show only urgent tasks',params:{filter:'urgent'}};
+    if(/high|高/.test(l))return{action:'filterTasks',label:zh?'筛选高优先':'Filter High',description:'Show only high priority',params:{filter:'high'}};
+    if(/done|complet|已完成/.test(l))return{action:'filterTasks',label:zh?'显示已完成':'Show Done',description:'Show completed tasks',params:{filter:'done'}};
+    return{action:'filterTasks',label:zh?'显示全部':'Show All',description:'Show all pending tasks',params:{filter:'all'}};
+  }
+  // Broadcast
+  if(/broadcast|play all|read all|播报|朗读所有/.test(l))return{action:'broadcast',label:zh?'播报所有任务':'Broadcast All Tasks',description:zh?'语音播报全部待办任务':'Read out all pending tasks',params:{}};
+  // Summary
+  if(/summar|总结|摘要/.test(l))return{action:'openSummary',label:zh?'打开今日总结':'Open Summary',description:zh?'打开AI任务总结页面':'Open AI task summary',params:{}};
+  // Add task
+  if(/add.*task|new task|create|添加任务|新建任务/.test(l))return{action:'openVoiceInput',label:zh?'打开语音输入':'Open Voice Input',description:zh?'打开AI语音任务输入':'Open AI voice task input',params:{}};
+  return null;
+}
+
+function showVCResult(parsed){
+  document.getElementById('vcLoading').style.display='none';
+  vcPendingAction=parsed;
+  if(parsed.action==='unknown'){
+    showVCError((parsed.params?.suggestion||'Command not recognised. Try: "Go to Today", "Mark [task] done", "Add task [title]"'));
+    return;
+  }
+  document.getElementById('vcActionLabel').textContent=parsed.label||parsed.action;
+  document.getElementById('vcActionDesc').textContent=parsed.description||'';
+  document.getElementById('vcResult').style.display='block';
+  setVCState('done');
+  // Auto-execute non-destructive actions immediately
+  const autoExec=['navigate','filterTasks','broadcast','openSummary','openVoiceInput','readAllTasks','speakTask'];
+  if(autoExec.includes(parsed.action)){
+    setTimeout(()=>executeVCAction(),600);
+  }else{
+    speak(parsed.label);
+  }
+}
+
+function showVCError(msg){
+  document.getElementById('vcLoading').style.display='none';
+  document.getElementById('vcResult').style.display='none';
+  document.getElementById('vcErrorMsg').textContent=msg;
+  document.getElementById('vcError').style.display='block';
+  setVCState('idle');
+  speak(msg);
+}
+
+// ── ACTION EXECUTOR ──
+function executeVCAction(){
+  if(!vcPendingAction)return;
+  const {action,params}=vcPendingAction;
+  try{
+    switch(action){
+      case 'navigate':
+        closeVC();
+        switchPage(params.page,document.getElementById('nb-'+params.page));
+        speak(curLang.startsWith('zh')?`已切换到${params.page}`:`Navigated to ${params.page}`);
+        break;
+      case 'filterTasks':
+        closeVC();
+        switchPage('tasks',document.getElementById('nb-tasks'));
+        const fchip=document.querySelector(`.fchip[onclick*="'${params.filter}'"]`);
+        if(fchip)setFilter(params.filter,fchip);
+        speak(curLang.startsWith('zh')?`已筛选：${params.filter}`:`Showing ${params.filter} tasks`);
+        break;
+      case 'addTask':{
+        closeVC();
+        const t={id:uid(),title:params.title,desc:params.desc||'',level:params.level||'medium',cat:params.cat||'work',date:params.date||'',time:params.time||'',recur:params.recur||'none',done:false,created:Date.now(),ai:true};
+        tasks.unshift(t);save();renderAll();
+        switchPage('tasks',document.getElementById('nb-tasks'));
+        speak(curLang.startsWith('zh')?`任务"${params.title}"已添加`:`Task "${params.title}" added`);
+        showAlert('✅ '+(curLang.startsWith('zh')?'已添加：':'Added: ')+params.title,3000);
+        break;}
+      case 'completeTask':{
+        const t=tasks.find(x=>x.id===params.taskId);
+        if(t){t.done=true;save();renderAll();closeVC();speak(curLang.startsWith('zh')?`"${t.title}"已标记完成`:`"${t.title}" marked done`);showAlert('✅ Done: '+t.title,2500);}
+        break;}
+      case 'restoreTask':{
+        const t=tasks.find(x=>x.id===params.taskId);
+        if(t){t.done=false;save();renderAll();closeVC();speak(curLang.startsWith('zh')?`"${t.title}"已恢复`:`"${t.title}" restored`);}
+        break;}
+      case 'deleteTask':{
+        const t=tasks.find(x=>x.id===params.taskId);
+        if(t&&confirm((curLang.startsWith('zh')?'确定删除：':'Delete: ')+t.title+'?')){tasks=tasks.filter(x=>x.id!==params.taskId);save();renderAll();closeVC();speak(curLang.startsWith('zh')?`"${t.title}"已删除`:`"${t.title}" deleted`);}
+        break;}
+      case 'moveTaskUp':{
+        const idx=tasks.findIndex(x=>x.id===params.taskId);
+        if(idx>0){[tasks[idx],tasks[idx-1]]=[tasks[idx-1],tasks[idx]];save();renderAll();}
+        closeVC();speak(curLang.startsWith('zh')?`"${params.taskTitle}"已移至最前`:`"${params.taskTitle}" moved up`);
+        break;}
+      case 'speakTask':{
+        const t=tasks.find(x=>x.id===params.taskId);
+        if(t){closeVC();speakTask(t.id);}
+        break;}
+      case 'readAllTasks':{
+        const filter=params.filter||'all';
+        let list=filter==='today'?tasks.filter(t=>t.date===todayStr()&&!t.done):
+                 filter==='all'?tasks.filter(t=>!t.done):tasks.filter(t=>!t.done&&t.level===filter);
+        if(!list.length){speak(curLang.startsWith('zh')?'没有符合条件的任务':'No tasks found');break;}
+        const msg=list.map(t=>`${t.title}, ${t.level} priority${t.date?', due '+fmtDate(t):''}`).join('. ');
+        closeVC();speak(msg);
+        break;}
+      case 'broadcast':
+        closeVC();broadcastAll();
+        break;
+      case 'openSummary':
+        closeVC();openSummaryOverlay();
+        break;
+      case 'openVoiceInput':
+        closeVC();openVO();
+        break;
+      case 'addContact':{
+        const c={id:uid(),name:params.name,phone:params.phone||'',email:params.email||'',company:params.company||''};
+        contacts.push(c);saveContacts();renderContacts();
+        closeVC();switchPage('contacts',document.getElementById('nb-contacts'));
+        speak(curLang.startsWith('zh')?`联系人"${params.name}"已添加`:`Contact "${params.name}" added`);
+        showAlert('✅ Contact added: '+params.name,2500);
+        break;}
+      case 'callContact':{
+        const c=contacts.find(x=>x.id===params.contactId);
+        if(c&&c.phone){closeVC();window.location.href='tel:'+c.phone;}
+        break;}
+      case 'emailContact':{
+        const c=contacts.find(x=>x.id===params.contactId);
+        if(c&&c.email){closeVC();window.location.href='mailto:'+c.email;}
+        break;}
+      case 'smsContact':{
+        const c=contacts.find(x=>x.id===params.contactId);
+        if(c&&c.phone){closeVC();window.location.href='sms:'+c.phone;}
+        break;}
+      default:
+        showVCError('Action not yet supported: '+action);
+    }
+  }catch(err){showVCError('Error executing command: '+err.message)}
+}
+
+
+
+// ══ APPEARANCE & PERSONA ══
+
+const PERSONAS = {
+  assistant:{rate:1.0,pitch:1.0,desc:'Calm and professional. Default assistant voice.'},
+  coach:{rate:1.25,pitch:1.15,desc:'Upbeat and energetic. Motivates you to get things done!'},
+  friend:{rate:0.95,pitch:1.1,desc:'Warm, casual and encouraging. Like a helpful mate.'},
+  sergeant:{rate:1.1,pitch:0.75,desc:'Stern and no-nonsense. No excuses, just results.'},
+  zen:{rate:0.75,pitch:0.9,desc:'Slow, calm and soothing. Reduces stress, brings focus.'},
+  custom:{rate:null,pitch:null,desc:'Use the Speed and Pitch sliders to dial in your own voice.'}
+};
+
+function previewFontSize(px){
+  applyFontSize(px);
+  const names={11:'Small',12:'Small',13:'Medium-Small',14:'Medium',15:'Medium-Large',16:'Large',17:'Large',18:'Extra Large'};
+  document.getElementById('fontSizeLabel').textContent=(names[px]||'Custom')+' ('+px+'px)';
+}
+function applyFontSize(px){
+  document.documentElement.style.setProperty('--app-font-size', px+'px');
+  // propagate to key elements
+  document.querySelectorAll('.ttitle').forEach(el=>el.style.fontSize=px+'px');
+  document.querySelectorAll('.sl').forEach(el=>el.style.fontSize=Math.max(11,px-1)+'px');
+  document.querySelectorAll('.ssub').forEach(el=>el.style.fontSize=Math.max(10,px-3)+'px');
+  document.querySelectorAll('.sheet-title,.mtitle').forEach(el=>el.style.fontSize=(px+3)+'px');
+}
+
+function pickTheme(el){
+  const bg=el.dataset.bg, sf=el.dataset.surface||adjustSurface(bg);
+  applyBgColors(bg,sf);
+  document.getElementById('bgHexInput').value=bg;
+  document.getElementById('bgHexPreview').style.background=bg;
+  markActiveSwatch(bg);
+  settings.bgColor=bg; settings.surfaceColor=sf;
+  // Light mode detection
+  const isLight=isLightColor(bg);
+  if(isLight){document.body.classList.add('light-mode');document.getElementById('tog-dark').classList.remove('on')}
+  else{document.body.classList.remove('light-mode');document.getElementById('tog-dark').classList.add('on')}
+}
+function applyCustomBg(hex){
+  applyBgColors(hex, adjustSurface(hex));
+  document.getElementById('bgHexInput').value=hex;
+  document.getElementById('bgHexPreview').style.background=hex;
+  markActiveSwatch(null);
+  settings.bgColor=hex; settings.surfaceColor=adjustSurface(hex);
+}
+function applyHexBg(val){
+  if(!/^#[0-9a-fA-F]{6}$/.test(val))return;
+  document.getElementById('bgHexPreview').style.background=val;
+  applyBgColors(val, adjustSurface(val));
+  markActiveSwatch(val);
+  settings.bgColor=val; settings.surfaceColor=adjustSurface(val);
+}
+function applyBgColors(bg,sf){
+  const root=document.documentElement;
+  root.style.setProperty('--bg',bg);
+  root.style.setProperty('--surface',sf);
+  root.style.setProperty('--s2',blendColor(bg,0.35));
+  root.style.setProperty('--s3',blendColor(bg,0.55));
+  const isLight=isLightColor(bg);
+  if(isLight){
+    root.style.setProperty('--text','#111827');
+    root.style.setProperty('--muted','#6b7280');
+    root.style.setProperty('--dimmed','#9ca3af');
+    root.style.setProperty('--border','rgba(0,0,0,0.09)');
+    root.style.setProperty('--border2','rgba(0,0,0,0.18)');
+  } else {
+    root.style.setProperty('--text','#f0f4ff');
+    root.style.setProperty('--muted','#7b90b8');
+    root.style.setProperty('--dimmed','#3d5070');
+    root.style.setProperty('--border','rgba(148,163,184,0.12)');
+    root.style.setProperty('--border2','rgba(148,163,184,0.25)');
+  }
+}
+function isLightColor(hex){
+  const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  return (r*299+g*587+b*114)/1000 > 128;
+}
+function blendColor(hex,factor){
+  const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  const isL=isLightColor(hex);
+  const blend=isL?Math.round:-Math.round;
+  const nr=Math.max(0,Math.min(255,r+blend(factor*40)));
+  const ng=Math.max(0,Math.min(255,g+blend(factor*35)));
+  const nb=Math.max(0,Math.min(255,b+blend(factor*50)));
+  return'#'+[nr,ng,nb].map(v=>v.toString(16).padStart(2,'0')).join('');
+}
+function adjustSurface(bg){return blendColor(bg,1)}
+function markActiveSwatch(bg){
+  document.querySelectorAll('.swatch').forEach(s=>{
+    s.classList.toggle('active',s.dataset.bg&&s.dataset.bg===bg);
+  });
+}
+
+function toggleDarkMode(togEl){
+  togEl.classList.toggle('on');
+  const isDark=togEl.classList.contains('on');
+  if(isDark){
+    document.body.classList.remove('light-mode');
+    const currentBg=settings.bgColor||'#0a0f1e';
+    if(isLightColor(currentBg)){
+      applyBgColors('#0a0f1e','#141b2d');
+      document.getElementById('bgHexInput').value='#0a0f1e';
+      document.getElementById('bgHexPreview').style.background='#0a0f1e';
+      markActiveSwatch('#0a0f1e');
+    }
+  } else {
+    applyBgColors('#f5f7fa','#ffffff');
+    document.getElementById('bgHexInput').value='#f5f7fa';
+    document.getElementById('bgHexPreview').style.background='#f5f7fa';
+    markActiveSwatch('#f5f7fa');
+  }
+  settings.darkMode=isDark;
+}
+
+function toggleReducedMotion(togEl){
+  togEl.classList.toggle('on');
+  const reduced=togEl.classList.contains('on');
+  document.body.classList.toggle('no-motion',reduced);
+  settings.reducedMotion=reduced;
+}
+
+function previewPersona(val){
+  applyPersonaSliders(val);
+  updatePersonaDesc(val);
+}
+function applyPersonaSliders(val){
+  const p=PERSONAS[val]||PERSONAS.assistant;
+  if(p.rate!==null){
+    document.getElementById('vRate').value=p.rate;
+    document.getElementById('vRateV').textContent=p.rate.toFixed(1);
+    settings.rate=p.rate;
+  }
+  if(p.pitch!==null){
+    document.getElementById('vPitch').value=p.pitch;
+    document.getElementById('vPitchV').textContent=p.pitch.toFixed(1);
+    settings.pitch=p.pitch;
+  }
+}
+function updatePersonaDesc(val){
+  const p=PERSONAS[val]||PERSONAS.assistant;
+  document.getElementById('personaDesc').textContent=p.desc;
+}
+function testPersona(){
+  const val=document.getElementById('voicePersona').value;
+  const p=PERSONAS[val]||PERSONAS.assistant;
+  const msgs={
+    assistant:'Hello. Your tasks are ready for review.',
+    coach:"Let's go! You've got this — crush your tasks today!",
+    friend:'Hey! Just wanted to remind you about your tasks, no pressure!',
+    sergeant:'Listen up. You have tasks pending. Get them done. Now.',
+    zen:'Breathe... Your tasks await. Take them one at a time.',
+    custom:'Testing your custom voice settings.'
+  };
+  const tmpRate=parseFloat(document.getElementById('vRate').value)||1;
+  const tmpPitch=parseFloat(document.getElementById('vPitch').value)||1;
+  try{
+    window.speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(msgs[val]||msgs.assistant);
+    u.rate=tmpRate;u.pitch=tmpPitch;u.lang=curLang;
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+init();
+</script>
+
+<!-- SUMMARY OVERLAY -->
+<div class="vo" id="summaryOverlay">
+  <div class="vo-inner">
+    <div class="vo-topbar">
+      <div class="vo-title">📋 Today's Summary</div>
+      <div class="vo-close" onclick="closeSummaryOverlay()">✕</div>
+    </div>
+    <div class="mic-area">
+      <div class="mic-ring idle" id="sumRing" onclick="toggleSumVoice()">
+        <div class="mic-icon" id="sumIcon">🎙</div>
+      </div>
+      <div class="mic-hint idle" id="sumHint">Tap mic or tap a prompt below</div>
+    </div>
+    <div class="tbox" id="sumTransBox">
+      <div class="tbox-top">
+        <div class="live-dot" id="sumDot"></div>
+        <div class="tbox-label">You said</div>
+      </div>
+      <div class="ttext" id="sumTransFinal"></div>
+      <div class="ttext ttext-interim" id="sumTransInterim"></div>
+    </div>
+    <div id="sumResult" style="display:none">
+      <div style="background:var(--s2);border:1px solid rgba(129,140,248,.3);border-radius:var(--r);padding:16px;margin-bottom:14px">
+        <div style="font-size:11px;font-weight:800;color:var(--purple);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">✦ AI Summary</div>
+        <div id="sumText" style="font-size:14px;line-height:1.8;color:var(--text)"></div>
+      </div>
+      <button class="confirm-btn" onclick="readSummaryAloud()" style="margin-bottom:10px">🔊 Read Aloud</button>
+      <button class="retry-btn" style="width:100%;padding:14px" onclick="resetSummary()">↩ Ask Again</button>
+    </div>
+    <div id="sumLoading" style="display:none;text-align:center;padding:30px 0">
+      <div style="font-size:32px;animation:spin 1s linear infinite;display:inline-block">✦</div>
+      <div style="font-size:13px;color:var(--muted);margin-top:10px">AI is summarising your day…</div>
+    </div>
+    <div class="tips-wrap" id="sumPrompts">
+      <div class="tips-label">Quick prompts</div>
+      <div class="tip" onclick="runSummaryPrompt(this)"><em>"Summarise all my tasks today"</em></div>
+      <div class="tip" onclick="runSummaryPrompt(this)"><em>"What are my urgent tasks?"</em></div>
+      <div class="tip" onclick="runSummaryPrompt(this)"><em>"What should I focus on first?"</em></div>
+      <div class="tip" onclick="runSummaryPrompt(this)"><em>"今天有哪些任务需要完成？"</em></div>
+      <div class="tip" onclick="runSummaryPrompt(this)"><em>"今天最紧急的任务是什么？"</em></div>
+    </div>
+  </div>
+</div>
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+
+
+<!-- VOICE CONTROL OVERLAY -->
+<div class="vo" id="vcOverlay">
+  <div class="vo-inner" style="padding-top:50px">
+    <div class="vo-topbar">
+      <div class="vo-title">🎤 Voice Control</div>
+      <div class="vo-close" onclick="closeVC()">✕</div>
+    </div>
+
+    <div class="mic-area">
+      <div class="mic-ring idle" id="vcRing" onclick="toggleVC()">
+        <div class="mic-icon" id="vcIcon">🎤</div>
+      </div>
+      <div class="mic-hint idle" id="vcHint">Tap to speak a command</div>
+    </div>
+
+    <!-- Live transcript -->
+    <div class="tbox" id="vcTransBox">
+      <div class="tbox-top">
+        <div class="live-dot" id="vcDotLive"></div>
+        <div class="tbox-label">You said</div>
+      </div>
+      <div class="ttext" id="vcFinal"></div>
+      <div class="ttext ttext-interim" id="vcInterim"></div>
+    </div>
+
+    <!-- Result card -->
+    <div id="vcResult" style="display:none">
+      <div style="background:var(--s2);border:1px solid rgba(56,189,248,.3);border-radius:var(--r);padding:14px;margin-bottom:12px">
+        <div style="font-size:10px;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">✦ Command recognised</div>
+        <div id="vcActionLabel" style="font-size:14px;font-weight:700;color:var(--text);margin-bottom:4px"></div>
+        <div id="vcActionDesc" style="font-size:12px;color:var(--muted);line-height:1.5"></div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="confirm-btn" id="vcConfirmBtn" onclick="executeVCAction()" style="flex:1">✓ Execute</button>
+        <button class="retry-btn" onclick="resetVC()">↩ Again</button>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div id="vcLoading" style="display:none;text-align:center;padding:28px 0">
+      <div style="font-size:30px;animation:spin 1s linear infinite;display:inline-block">✦</div>
+      <div style="font-size:13px;color:var(--muted);margin-top:9px">Understanding command…</div>
+    </div>
+
+    <!-- Error -->
+    <div id="vcError" style="display:none;background:rgba(244,63,94,.1);border:1px solid rgba(244,63,94,.3);border-radius:var(--r);padding:13px;margin-bottom:12px">
+      <div style="font-size:13px;color:var(--urgent);line-height:1.6" id="vcErrorMsg"></div>
+      <button class="retry-btn" style="margin-top:10px;width:100%;padding:12px" onclick="resetVC()">↩ Try Again</button>
+    </div>
+
+    <!-- Command guide -->
+    <div class="tips-wrap" id="vcGuide">
+      <div class="tips-label">Commands you can say</div>
+      <div id="vcTipsEn">
+        <div class="tip" onclick="runVCTip(this)"><em>"Go to Today / Contacts / Settings"</em></div>
+        <div class="tip" onclick="runVCTip(this)"><em>"Add a task: call Sarah tomorrow urgent"</em></div>
+        <div class="tip" onclick="runVCTip(this)"><em>"Mark standup meeting as done"</em></div>
+        <div class="tip" onclick="runVCTip(this)"><em>"Delete expense claims"</em></div>
+        <div class="tip" onclick="runVCTip(this)"><em>"Show only urgent tasks"</em></div>
+        <div class="tip" onclick="runVCTip(this)"><em>"Move doctor appointment to top"</em></div>
+        <div class="tip" onclick="runVCTip(this)"><em>"Broadcast all my tasks"</em></div>
+        <div class="tip" onclick="runVCTip(this)"><em>"Summarise today"</em></div>
+        <div class="tip" onclick="runVCTip(this)"><em>"Read me the urgent tasks"</em></div>
+        <div class="tip" onclick="runVCTip(this)"><em>"Add contact: John Smith, 0412345678"</em></div>
+      </div>
+      <div id="vcTipsZh" style="display:none">
+        <div class="tip" onclick="runVCTip(this)"><em>"去今日任务 / 联系人 / 设置"</em></div>
+        <div class="tip" onclick="runVCTip(this)"><em>"添加任务：明天下午三点见客户，紧急"</em></div>
+        <div class="tip" onclick="runVCTip(this)"><em>"把团队站会标记为已完成"</em></div>
+        <div class="tip" onclick="runVCTip(this)"><em>"删除报销任务"</em></div>
+        <div class="tip" onclick="runVCTip(this)"><em>"只显示紧急任务"</em></div>
+        <div class="tip" onclick="runVCTip(this)"><em>"把医生预约移到最前面"</em></div>
+        <div class="tip" onclick="runVCTip(this)"><em>"播报所有任务"</em></div>
+        <div class="tip" onclick="runVCTip(this)"><em>"总结今天的任务"</em></div>
+        <div class="tip" onclick="runVCTip(this)"><em>"朗读紧急任务"</em></div>
+        <div class="tip" onclick="runVCTip(this)"><em>"添加联系人：张三，13812345678"</em></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
